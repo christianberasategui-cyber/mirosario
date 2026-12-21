@@ -256,6 +256,15 @@ body::before,body::after{display:none!important}
 .screen .cuentas b:before,.screen .cuentas b:after{background:#80868b!important}
 .banner .cita{font:italic 400 13px/1.35 Roboto,Arial,sans-serif!important;color:rgba(255,255,255,.85)!important;margin:2px 0 0!important;position:relative;z-index:1}
 .btn-compartir{display:block;width:100%;margin:12px 0 4px;padding:11px 14px;border:1px solid #dadce0;border-radius:4px;background:#fff;color:#1967d2;font:500 15px Roboto,Arial,sans-serif;cursor:pointer}.btn-compartir:hover{background:#f1f6fe}
+.screen .rezo .txt{font-size:calc(16px * var(--esc,1))!important}
+.panel .refl{font-size:calc(14px * var(--esc,1))!important}
+.screen .rezo .quien,.banner .sub,.banner .cita{zoom:var(--esc,1)}
+#screen[data-serie=goz]{--sc:#1967d2}#screen[data-serie=lum]{--sc:#e8710a}#screen[data-serie=dol]{--sc:#9334e6}#screen[data-serie=glo]{--sc:#129eaf}
+.screen .decenas span{cursor:pointer;border-color:var(--sc,#1967d2)!important;color:var(--sc,#1967d2)!important;background:#fff!important}
+.screen .decenas span:hover{background:#f1f3f4!important}
+.screen .decenas span.on{background:var(--sc,#1967d2)!important;border-color:var(--sc,#1967d2)!important;color:#fff!important}
+.screen .decenas span.ok{opacity:.55}
+.screen .cuentas i.on,.screen .cuentas b.on{background:var(--sc,#1967d2)!important;border-color:var(--sc,#1967d2)!important}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#1967d2"><meta name="apple-mobile-web-app-title" content="Rosario"></head>
 <body>
@@ -342,11 +351,25 @@ body::before,body::after{display:none!important}
         <button id="rCon" aria-pressed="true">Con reflexiones</button>
         <button id="rSin" aria-pressed="false">Sin reflexiones</button>
       </div>
+      <div class="seg" role="group" aria-label="Largo de la reflexión" style="margin-top:8px">
+        <button id="lCom" aria-pressed="true">Reflexión completa</button>
+        <button id="lBre" aria-pressed="false">Breve</button>
+      </div>
       <label class="vlab" id="autorLab" for="autor" style="display:block;margin-top:8px">Autor de las reflexiones</label>
       <select id="autor" aria-label="Autor de las reflexiones"></select>
       <p class="refl" id="reflTxt"></p>
       <small id="reflSrc"></small>
-            <p class="mini" id="vozinfo">La voz de este prototipo es la del navegador, solo para mostrar el ritmo. En la app final las oraciones van grabadas por personas reales.</p>
+            <div class="seg" role="group" aria-label="Jaculatorias" style="margin-top:12px">
+        <button id="jCon" aria-pressed="true">Con jaculatorias</button>
+        <button id="jSin" aria-pressed="false">Sin jaculatorias</button>
+      </div>
+      <p class="mini">Después de cada Gloria: «Oh Jesús mío…» y «María, Madre de gracia…».</p>
+      <div class="seg" role="group" aria-label="Tamaño de letra" style="margin-top:10px">
+        <button id="tN" aria-pressed="true">Letra normal</button>
+        <button id="tG" aria-pressed="false">Grande</button>
+        <button id="tM" aria-pressed="false">Muy grande</button>
+      </div>
+      <p class="mini" id="vozinfo">La voz de este prototipo es la del navegador, solo para mostrar el ritmo. En la app final las oraciones van grabadas por personas reales.</p>
     </div>
 
       <button id="compartir" class="btn-compartir" type="button">Compartir Rosario criollo</button><p class="nota" id="compNota" hidden></p>
@@ -355,7 +378,7 @@ body::before,body::after{display:none!important}
     <p><b>Rosario criollo</b> · Recemos juntos</p>
     <p>Desarrollada por Christian Manuel Berasategui, Rosario, Argentina.</p>
     <p>Contacto y sugerencias: christian.berasategui@gmail.com</p>
-    <p class="nota">Oraciones tradicionales. Reflexiones de autores de dominio público. Pinturas de dominio público (Wikimedia Commons); los créditos están abajo. En este prototipo las lecturas bíblicas están solo en los misterios gozosos (traducción de Torres Amat, 1825). Podés rezar con o sin reflexiones y elegir el autor; suena solo la del autor elegido. Las reflexiones son traducciones propias de muestra.</p>
+    <p class="nota">Oraciones tradicionales. Reflexiones de autores de dominio público. Pinturas de dominio público (Wikimedia Commons); los créditos están abajo. En este prototipo las lecturas bíblicas de los veinte misterios son de la traducción de Félix Torres Amat (1825). Podés rezar con o sin reflexiones y elegir el autor; suena solo la del autor elegido. Las reflexiones son traducciones propias.</p>
     <details class="creditos"><summary>Créditos de las pinturas</summary><ol id="creditos"></ol></details>
   </div>
     </details>
@@ -429,7 +452,7 @@ Object.entries(AMPL).forEach(([k,v])=>{REF[k]=Object.assign(REF[k]||{},v)});
 let conRef=true;
 const AUTORES_ORDEN=['agustin','bernardo','tomas','leon13','ambrosio','gregorio','cipriano','ireneo','damasceno','leon'];
 // suena la reflexión del autor elegido; si ese autor no escribió sobre el misterio, no suena ninguna
-const elegidas=(serie,m)=>{if(!conRef)return[];const R=REF[serie+'-'+m],a=$('autor')?$('autor').value:'agustin';if(!R||!R[a])return[];return[{t:R[a].t,a:AUT[a],s:AUT[a]+', '+R[a].s+'. Traducción propia, de muestra.'}]};
+const elegidas=(serie,m)=>{if(!conRef)return[];const R=REF[serie+'-'+m],a=$('autor')?$('autor').value:'agustin';if(!R||!R[a])return[];return[{t:(st.largo==='breve'?R[a].t.split('\n\n')[0]:R[a].t),a:AUT[a],s:AUT[a]+', '+R[a].s+'. Traducción propia.'}]};
 const refDe=(serie,m)=>elegidas(serie,m)[0]||null;
 const refList=()=>{};
 if($('autor')){$('autor').innerHTML=AUTORES_ORDEN.filter(a=>AUT[a]).map(a=>`<option value="${a}">${AUT[a]}</option>`).join('');$('autor').onchange=()=>showRef()}
@@ -449,6 +472,7 @@ const c=$('cuentas');c.innerHTML='<b></b><i class="pn"></i>'+'<i></i>'.repeat(10
 const beads=[...c.querySelectorAll('i')];
 const mark=i=>beads.forEach((e,k)=>{e.classList.toggle('on',k===i);e.classList.toggle('ok',i>=0&&k<i)});
 const decs=$('decenas');decs.innerHTML='Misterio '+[1,2,3,4,5].map(n=>`<span>${n}</span>`).join('');
+decs.querySelectorAll('span').forEach((e,k)=>{e.setAttribute('role','button');e.setAttribute('tabindex','0');e.setAttribute('aria-label','Rezar desde el misterio '+(k+1));const ir=()=>{if(running)detener();$('desde').value=String(k+1);st.mist=k+1;info()};e.onclick=ir;e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ir()}}});
 const markD=n=>[...decs.querySelectorAll('span')].forEach((e,k)=>{e.classList.toggle('on',k+1===n);e.classList.toggle('ok',n>0&&k+1<n)});
 
 // misterios según el día
@@ -459,6 +483,8 @@ const SETS={
  lum:{n:'Luminosos',sg:'luminoso',d:'jueves',it:['El bautismo de Jesús en el Jordán','Las bodas de Caná','El anuncio del Reino de Dios','La Transfiguración','La institución de la Eucaristía'],cit:['Mateo 3, 13-17', 'Juan 2, 1-12', 'Marcos 1, 14-15', 'Lucas 9, 28-36', 'Lucas 22, 14-20']}
 };
 const LECT={1:['Lectura · Lucas 1,28.38','Y habiendo entrado el ángel a donde ella estaba, le dijo: Dios te salve, llena de gracia, el Señor es contigo. Entonces dijo María: He aquí la esclava del Señor, hágase en mí según tu palabra.'],2:['Lectura · Lucas 1,41-42','Y así que oyó Isabel la salutación de María, la criatura dio saltos en su vientre, e Isabel quedó llena del Espíritu Santo; y exclamó en alta voz, diciendo: Bendita tú eres entre todas las mujeres, y bendito el fruto de tu vientre.'],3:['Lectura · Lucas 2,7','Y dio a luz a su hijo primogénito, y le envolvió en pañales, y le recostó en un pesebre, porque no hubo lugar para ellos en el mesón.'],4:['Lectura · Lucas 2,22','Cumplido el tiempo de la purificación de la madre, según la ley de Moisés, llevaron al niño a Jerusalén para presentarle al Señor.'],5:['Lectura · Lucas 2,46','Al cabo de tres días le hallaron en el templo, sentado en medio de los doctores, escuchándolos y preguntándoles.']};
+const LECT2={"lum-1": ["Lectura · Mateo 3,16-17", "Bautizado pues Jesús, al instante que salió del agua, se le abrieron los cielos, y vio bajar al Espíritu de Dios a manera de paloma, y posar sobre él. Y oyose una voz del cielo que decía: Este es mi querido Hijo, en quien tengo puesta toda mi complacencia."], "lum-2": ["Lectura · Juan 2,3.5", "Y como viniese a faltar el vino, dijo a Jesús su madre: No tienen vino. Dijo entonces su madre a los sirvientes: Haced lo que él os dirá."], "lum-3": ["Lectura · Marcos 1,14-15", "Vino Jesús a la alta Galilea, predicando el Evangelio del reino de Dios, y diciendo: Se ha cumplido ya el tiempo, y el reino de Dios está cerca: haced penitencia, y creed al Evangelio."], "lum-4": ["Lectura · Mateo 17,2.5", "Y se transfiguró en su presencia. De modo que su rostro se puso resplandeciente como el sol, y sus vestidos blancos como la nieve. Y resonó desde la nube una voz que decía: Este es mi querido Hijo, en quien tengo todas mis complacencias: a él habéis de escuchar."], "lum-5": ["Lectura · Lucas 22,19", "Tomó el pan, dio de nuevo gracias, le partió, y diósele, diciendo: Este es mi cuerpo, el cual se da por vosotros: haced esto en memoria mía."], "dol-1": ["Lectura · Mateo 26,39", "Y adelantándose algunos pasos, se postró en tierra caído sobre su rostro, orando, y diciendo: Padre mío, si es posible, no me hagas beber este cáliz; pero no obstante no se haga lo que yo quiero, sino lo que tú."], "dol-2": ["Lectura · Mateo 27,26", "Entonces les soltó a Barrabás: y a Jesús, después de haberle hecho azotar, le entregó en sus manos para que fuese crucificado."], "dol-3": ["Lectura · Mateo 27,29", "Y entretejiendo una corona de espinas, se la pusieron sobre la cabeza, y una caña por cetro en su mano derecha. Y con la rodilla hincada en tierra, le escarnecían, diciendo: Dios te salve, rey de los judíos."], "dol-4": ["Lectura · Juan 19,17", "Y llevando él mismo a cuestas su cruz, fue caminando hacia el sitio llamado el Calvario, y en hebreo Gólgota."], "dol-5": ["Lectura · Lucas 23,46", "Entonces Jesús clamando con una voz muy grande, dijo: Padre mío, en tus manos encomiendo mi espíritu. Y diciendo esto, expiró."], "glo-1": ["Lectura · Mateo 28,5-6", "Mas el ángel, dirigiéndose a las mujeres, les dijo: Vosotras no tenéis que temer; que bien sé que venís en busca de Jesús, que fue crucificado: ya no está aquí, porque ha resucitado, según predijo."], "glo-2": ["Lectura · Hechos 1,9", "Dicho esto, se fue elevando a vista de ellos por los aires, hasta que una nube le encubrió a sus ojos."], "glo-3": ["Lectura · Hechos 2,1-4", "Al cumplirse pues los días de Pentecostés, estaban todos juntos en un mismo lugar, cuando de repente sobrevino del cielo un ruido, como de viento impetuoso que soplaba, y llenó toda la casa donde estaban. Al mismo tiempo vieron aparecer unas como lenguas de fuego, que se repartieron y se asentaron sobre cada uno de ellos: entonces fueron llenados todos del Espíritu Santo."], "glo-4": ["Lectura · Lucas 1,48-49", "Porque ha puesto los ojos en la bajeza de su esclava: por tanto ya desde ahora me llamarán bienaventurada todas las generaciones. Porque ha hecho en mí cosas grandes aquel que es todopoderoso, cuyo nombre es santo."], "glo-5": ["Lectura · Lucas 1,50.52", "Y su misericordia se derrama de generación en generación sobre los que le temen. Derribó del solio a los poderosos, y ensalzó a los humildes."]};
+Object.assign(LECT,LECT2);
 const PINT={
  "goz-1":["La Anunciación", "Fra Angelico", "1425-1426", "Museo del Prado, Madrid", "https://commons.wikimedia.org/wiki/File:La_Anunciaci%C3%B3n,_by_Fra_Angelico,_from_Prado_in_Google_Earth_-_main_panel.jpg", "", 0],
  "goz-2":["La Visitación", "Domenico Ghirlandaio", "1491", "Museo del Louvre, París", "https://commons.wikimedia.org/wiki/File:Domenico_ghirlandaio,_visitazione,_louvre_01.jpg", "", 0],
@@ -491,8 +517,8 @@ const dHoy=new Date().getDay();
 const HOY=['glo','goz','dol','glo','lum','dol','goz'][dHoy];
 
 // estado
-const st={guia:'h',modo:'rez',mist:1,serie:HOY};
-const MIS=n=>{const S=SETS[st.serie],tit=ORD[n]+' misterio '+S.sg,it=S.it[n-1];return{t:tit,s:it,c:(S.cit||[])[n-1]||'',a:tit+': '+it.charAt(0).toLowerCase()+it.slice(1)+'.',l:st.serie==='goz'?LECT[n]:null}};
+const st={guia:'h',modo:'rez',mist:1,serie:HOY,largo:'completa',jac:'con',esc:1};
+const MIS=n=>{const S=SETS[st.serie],tit=ORD[n]+' misterio '+S.sg,it=S.it[n-1];return{t:tit,s:it,c:(S.cit||[])[n-1]||'',a:tit+': '+it.charAt(0).toLowerCase()+it.slice(1)+'.',l:LECT[st.serie+'-'+n]||(st.serie==='goz'?LECT[n]:null)}};
 const ser=$('serie');ser.innerHTML=Object.entries(SETS).map(([k,v])=>`<option value="${k}">${v.n} · ${v.d}${k===HOY?' (hoy)':''}</option>`).join('');ser.value=HOY;
 const MODOS={rez:'La app dice la parte de la guía y deja el silencio para la tuya.',sil:'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar oración por oración.'};
 function info(){
@@ -530,7 +556,7 @@ function pasos(){
   P.push({t:M.a,q:'Anuncio',lado:'guia',m,b:-1});
   if(M.l)P.push({t:M.l[1],q:M.l[0],lado:'guia',m,b:-1});
   for(const r of elegidas(st.serie,m))P.push({t:r.t,q:'Reflexión · '+r.a,lado:'guia',m,b:-1});
-  par(PN,m,0,ig);for(let i=1;i<=10;i++)par(AVE,m,i,ig);par(GL,m,11,ig);
+  par(PN,m,0,ig);for(let i=1;i<=10;i++)par(AVE,m,i,ig);par(GL,m,11,ig);if(st.jac==='con')par(JAC,m,11,ig);
  }
  if($('ext').checked)par(SALVE,6,-1,true);
  return P;
@@ -626,6 +652,22 @@ $('stop').onclick=()=>{detener();$('quien').textContent='Detenido';$('txt').text
 b.addEventListener('click',async()=>{const d={title:'Rosario criollo',text:'Recemos juntos el Rosario a dos voces.',url:URL_WEB};
 try{if(navigator.share){await navigator.share(d);return}}catch(e){if(e&&e.name==='AbortError')return}
 try{await navigator.clipboard.writeText(URL_WEB);n.textContent='Enlace copiado: '+URL_WEB}catch(e){n.textContent='Copiá este enlace: '+URL_WEB}n.hidden=false});})();
+
+// jaculatorias, largo de la reflexión y tamaño de letra (se recuerdan en este dispositivo)
+const JAC=['Oh Jesús mío, perdona nuestros pecados, líbranos del fuego del infierno, lleva al cielo a todas las almas, especialmente a las más necesitadas de tu misericordia.','María, Madre de gracia, Madre de piedad y misericordia, defiéndenos de nuestros enemigos y ampáranos ahora y en la hora de nuestra muerte. Amén.'];
+(function(){
+ const gu=(k,v)=>{try{localStorage.setItem('rc-'+k,v)}catch(e){}},le=(k,d)=>{try{return localStorage.getItem('rc-'+k)||d}catch(e){return d}};
+ const marca=(ids,k)=>ids.forEach((id,j)=>$(id)&&$(id).setAttribute('aria-pressed',j===k));
+ const setLargo=v=>{st.largo=v;marca(['lCom','lBre'],v==='breve'?1:0);gu('largo',v);if(typeof showRef==='function')showRef()};
+ const setJac=v=>{st.jac=v;marca(['jCon','jSin'],v==='con'?0:1);gu('jac',v)};
+ const ESC=[1,1.2,1.4];
+ const setEsc=k=>{st.esc=ESC[k];document.documentElement.style.setProperty('--esc',ESC[k]);marca(['tN','tG','tM'],k);gu('esc',String(k))};
+ const det=()=>{if(typeof running!=='undefined'&&running&&typeof detener==='function')detener()};
+ if($('lCom')){$('lCom').onclick=()=>{det();setLargo('completa')};$('lBre').onclick=()=>{det();setLargo('breve')}}
+ if($('jCon')){$('jCon').onclick=()=>{det();setJac('con')};$('jSin').onclick=()=>{det();setJac('sin')}}
+ if($('tN')){$('tN').onclick=()=>setEsc(0);$('tG').onclick=()=>setEsc(1);$('tM').onclick=()=>setEsc(2)}
+ setLargo(le('largo','completa'));setJac(le('jac','con'));setEsc(+le('esc','0')||0);
+})();
 </script>
 </body>
 </html>

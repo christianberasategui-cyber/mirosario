@@ -40,6 +40,12 @@ void main() {
   runApp(const RosarioApp());
 }
 
+/// Jaculatorias tradicionales después de cada Gloria (Fátima y la invocación muy rezada en Argentina).
+const jaculatoriasTexto = [
+  'Oh Jesús mío, perdona nuestros pecados, líbranos del fuego del infierno, lleva al cielo a todas las almas, especialmente a las más necesitadas de tu misericordia.',
+  'María, Madre de gracia, Madre de piedad y misericordia, defiéndenos de nuestros enemigos y ampáranos ahora y en la hora de nuestra muerte. Amén.',
+];
+
 class RosarioApp extends StatelessWidget {
   const RosarioApp({super.key});
 
@@ -94,8 +100,7 @@ class Datos {
   String titulo(String s, int n) => '${ord[n]} misterio ${singular(s)}';
 
   List<String>? lectura(String s, int n) {
-    if (s != 'goz') return null;
-    final l = lect['$n'];
+    final l = lect['$s-$n'] ?? (s == 'goz' ? lect['$n'] : null);
     return l == null ? null : List<String>.from(l);
   }
 
@@ -161,6 +166,10 @@ class _InicioState extends State<Inicio> {
   bool guiaHombre = true;
   bool inicioYSalve = true;
   bool conReflexion = true;
+  bool reflBreve = false;
+  bool jaculatorias = true;
+  int letra = 0; // 0 normal, 1 grande, 2 muy grande
+  double get escala => const [1.0, 1.2, 1.4][letra];
   String autor = 'agustin';
   String? vozGuia, vozGrupo;
 
@@ -190,6 +199,9 @@ class _InicioState extends State<Inicio> {
       guiaHombre = p.getBool('guiaHombre') ?? true;
       inicioYSalve = p.getBool('inicioYSalve') ?? true;
       conReflexion = p.getBool('conReflexion') ?? true;
+      reflBreve = p.getBool('reflBreve') ?? false;
+      jaculatorias = p.getBool('jaculatorias') ?? true;
+      letra = (p.getInt('letra') ?? 0).clamp(0, 2);
       final m = Modo.values[p.getInt('modo') ?? 1];
       modo = m == Modo.escuchar ? Modo.rezar : m;
       vozGuia = p.getString('vozGuia');
@@ -204,6 +216,9 @@ class _InicioState extends State<Inicio> {
     await p.setBool('guiaHombre', guiaHombre);
     await p.setBool('inicioYSalve', inicioYSalve);
     await p.setBool('conReflexion', conReflexion);
+    await p.setBool('reflBreve', reflBreve);
+    await p.setBool('jaculatorias', jaculatorias);
+    await p.setInt('letra', letra);
     await p.setInt('modo', modo.index);
     if (vozGuia != null) await p.setString('vozGuia', vozGuia!);
     if (vozGrupo != null) await p.setString('vozGrupo', vozGrupo!);
@@ -309,12 +324,15 @@ class _InicioState extends State<Inicio> {
       final l = x.lectura(serie, m);
       if (l != null) p.add(Paso(l[1], l[0], Lado.guia, m, -1));
       final r = conReflexion ? x.reflexion(serie, m, autor) : null;
-      if (r != null) p.add(Paso(r.texto, 'Reflexión · ${r.autor}', Lado.guia, m, -1));
+      if (r != null) {
+        p.add(Paso(reflBreve ? r.texto.split('\n\n').first : r.texto, 'Reflexión · ${r.autor}', Lado.guia, m, -1));
+      }
       par(x.pn, m, 0, iniciaGuia);
       for (var i = 1; i <= 10; i++) {
         par(x.ave, m, i, iniciaGuia);
       }
       par(x.gl, m, 11, iniciaGuia);
+      if (jaculatorias) par(jaculatoriasTexto, m, 11, iniciaGuia);
     }
     if (inicioYSalve) par(x.salve, 6, -1, true);
     return p;
@@ -554,25 +572,39 @@ class _InicioState extends State<Inicio> {
   }
 
   Widget _decenas() {
+    final c = colorSerie(serie);
     return Row(children: [
       for (var i = 1; i <= 5; i++)
         Padding(
           padding: const EdgeInsets.only(right: 4),
-          child: Container(
-            width: 24,
-            height: 24,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: (rezando && i == misterio) ? cBoton : null,
-              border: Border.all(
-                  width: 1.5, color: decenasHechas.contains(i) ? cRojo : ((rezando && i == misterio) ? cOro : cFondo2)),
+          child: Semantics(
+            button: true,
+            label: 'Rezar desde el misterio $i',
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () async {
+                if (rezando) await _detener();
+                setState(() {
+                  desde = i;
+                  misterio = i;
+                });
+              },
+              child: Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: i == misterio ? c : Colors.white,
+                  border: Border.all(width: 1.5, color: c.withValues(alpha: decenasHechas.contains(i) ? 0.5 : 1)),
+                ),
+                child: Text('$i',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: i == misterio ? Colors.white : c.withValues(alpha: decenasHechas.contains(i) ? 0.5 : 1))),
+              ),
             ),
-            child: Text('$i',
-                style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                    color: (rezando && i == misterio) ? Colors.white : (decenasHechas.contains(i) ? cBoton : cTinta))),
           ),
         ),
     ]);
@@ -641,7 +673,7 @@ class _InicioState extends State<Inicio> {
           Expanded(
             child: SingleChildScrollView(
               child: Text(p?.texto ?? 'Elegí cómo rezar en Ajustes y tocá “Recemos juntos”.',
-                  style: const TextStyle(fontSize: 16, height: 1.5, color: cTinta)),
+                  style: TextStyle(fontSize: 16 * escala, height: 1.5, color: cTinta)),
             ),
           ),
         ]),
@@ -787,10 +819,40 @@ class _AjustesState extends State<Ajustes> {
             items: [for (final a in x.autores) DropdownMenuItem(value: a, child: Text(x.aut[a]!))],
             onChanged: (v) => _cambiar(() => e.autor = v ?? 'agustin'),
           ),
+          const SizedBox(height: 6),
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, label: Text('Reflexión completa')),
+              ButtonSegment(value: true, label: Text('Breve')),
+            ],
+            selected: {e.reflBreve},
+            onSelectionChanged: (s) => _cambiar(() => e.reflBreve = s.first),
+          ),
           const Text(
               'Suena solo la reflexión del autor elegido. Si no escribió sobre un misterio, ese misterio va sin reflexión.',
               style: TextStyle(color: cSuave, fontSize: 13)),
         ],
+        const SizedBox(height: 14),
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: true, label: Text('Con jaculatorias')),
+            ButtonSegment(value: false, label: Text('Sin jaculatorias')),
+          ],
+          selected: {e.jaculatorias},
+          onSelectionChanged: (s) => _cambiar(() => e.jaculatorias = s.first),
+        ),
+        const Text('Después de cada Gloria: «Oh Jesús mío…» y «María, Madre de gracia…».',
+            style: TextStyle(color: cSuave, fontSize: 13)),
+        const SizedBox(height: 14),
+        SegmentedButton<int>(
+          segments: const [
+            ButtonSegment(value: 0, label: Text('Letra normal')),
+            ButtonSegment(value: 1, label: Text('Grande')),
+            ButtonSegment(value: 2, label: Text('Muy grande')),
+          ],
+          selected: {e.letra},
+          onSelectionChanged: (s) => _cambiar(() => e.letra = s.first),
+        ),
         const SizedBox(height: 18),
         const Text('MISTERIOS', style: h3),
         Row(children: [
