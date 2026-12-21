@@ -1,4 +1,4 @@
-// Rosario Criollo · Recemos juntos
+// Mi Rosario · Recemos juntos
 // Desarrollada por Christian Manuel Berasategui (christian.berasategui@gmail.com)
 //
 // Versión de prueba: las oraciones suenan con el motor de voz del teléfono.
@@ -174,7 +174,7 @@ class RosarioApp extends StatelessWidget {
     return ValueListenableBuilder<bool>(
       valueListenable: nocheVN,
       builder: (context, noche, _) => MaterialApp(
-        title: 'Rosario Criollo',
+        title: 'Mi Rosario',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
@@ -471,7 +471,7 @@ class _InicioState extends State<Inicio> {
       if (!cuando.isAfter(ahora)) cuando = cuando.add(const Duration(days: 1));
       await notis.zonedSchedule(
         id: 1,
-        title: 'Rosario Criollo',
+        title: 'Mi Rosario',
         body: 'Es la hora de rezar el Rosario. Recemos juntos.',
         scheduledDate: cuando,
         notificationDetails: const NotificationDetails(
@@ -512,7 +512,7 @@ class _InicioState extends State<Inicio> {
         }
         await notis.zonedSchedule(
           id: 100 + i,
-          title: 'Rosario Criollo',
+          title: 'Mi Rosario',
           body: 'Hoy es la fiesta de ${f[2]}. Recemos juntos.',
           scheduledDate: cuando,
           notificationDetails: const NotificationDetails(
@@ -781,6 +781,8 @@ class _InicioState extends State<Inicio> {
       for (var i = 1; i <= 10; i++) {
         par(x.ave, m, i, iniciaGuia);
       }
+      // cuando empieza el que reza, la guía avisa que sigue el Gloria
+      if (!iniciaGuia) p.add(Paso('Gloria', lab(Lado.guia), Lado.guia, m, 11));
       par(x.gl, m, 11, iniciaGuia);
       if (jaculatorias) par(jaculatoriasTexto, m, 11, iniciaGuia);
     }
@@ -1040,13 +1042,14 @@ class _InicioState extends State<Inicio> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
       child: Row(children: [
-        const SizedBox(
-            width: 40, height: 40, child: CustomPaint(painter: SolPainter())),
+        ClipRRect(
+            borderRadius: BorderRadius.circular(9),
+            child: Image.asset('assets/logo.png', width: 40, height: 40)),
         const SizedBox(width: 10),
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Rosario Criollo',
+            Text('Mi Rosario',
                 style: TextStyle(fontSize: 22, color: cSuave, height: 1.1)),
             Text('Recemos juntos',
                 style: TextStyle(fontSize: 13, color: cSuave, height: 1.3)),
@@ -1618,7 +1621,7 @@ class _AjustesState extends State<Ajustes> {
                   _cambiar(() => e.recordatorio = false);
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                       content: Text(
-                          'Para el recordatorio, permití las notificaciones de Rosario Criollo en el celular.')));
+                          'Para el recordatorio, permití las notificaciones de Mi Rosario en el celular.')));
                 }
               },
             ),
@@ -1656,7 +1659,7 @@ class _AjustesState extends State<Ajustes> {
                   _cambiar(() => e.avisosFiestas = false);
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                       content: Text(
-                          'Para los avisos, permití las notificaciones de Rosario Criollo en el celular.')));
+                          'Para los avisos, permití las notificaciones de Mi Rosario en el celular.')));
                 }
               },
             ),
@@ -1796,7 +1799,7 @@ class Acerca extends StatelessWidget {
           foregroundColor: cTinta,
           title: const Text('Acerca de')),
       body: ListView(padding: const EdgeInsets.all(18), children: [
-        Text('Rosario Criollo · Recemos juntos',
+        Text('Mi Rosario · Recemos juntos',
             style: TextStyle(
                 fontWeight: FontWeight.w800, fontSize: 22, color: cTinta)),
         const SizedBox(height: 8),

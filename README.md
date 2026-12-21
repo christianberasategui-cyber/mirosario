@@ -1,4 +1,4 @@
-# Rosario Criollo · Recemos juntos
+# Mi Rosario · Recemos juntos
 
 El rosario a dos voces, con reflexiones de autores de dominio público y pinturas de los misterios.
 
