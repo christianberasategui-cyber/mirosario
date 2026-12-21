@@ -635,7 +635,7 @@ const SALVE=['Dios te salve, Reina y Madre de misericordia, vida, dulzura y espe
 const c=$('cuentas');c.innerHTML='<b></b><i class="pn"></i>'+'<i></i>'.repeat(10)+'<i class="pn"></i>';
 const beads=[...c.querySelectorAll('i')];
 let saltoA=null;
-const saltar=P=>{if(!saltoA)return P;const s=saltoA;saltoA=null;const k=P.findIndex(p=>p.m===s.m&&p.b>=s.b);return k>0?P.slice(k):P};
+const saltar=P=>{if(!saltoA)return P;const s=saltoA;saltoA=null;const k=P.findIndex(p=>p.m===s.m&&(s.b===0||p.b>=s.b));return k>0?P.slice(k):P};
 const mark=i=>beads.forEach((e,k)=>{e.classList.toggle('on',k===i);e.classList.toggle('ok',i>=0&&k<i)});
 const decs=$('decenas');decs.innerHTML='Misterio '+[1,2,3,4,5].map(n=>`<span>${n}</span>`).join('');
 decs.querySelectorAll('span').forEach((e,k)=>{e.setAttribute('role','button');e.setAttribute('tabindex','0');e.setAttribute('aria-label','Rezar desde el misterio '+(k+1));const ir=()=>{if(running)detener();$('desde').value=String(k+1);st.mist=k+1;info()};e.onclick=ir;e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ir()}}});
