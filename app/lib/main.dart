@@ -90,6 +90,7 @@ class Datos {
   String diasSerie(String s) => sets[s]['d'] as String;
   String singular(String s) => sets[s]['sg'] as String;
   String misterio(String s, int n) => (sets[s]['it'] as List)[n - 1] as String;
+  String cita(String s, int n) => ((sets[s]['cit'] as List?) ?? const [])[n - 1]?.toString() ?? '';
   String titulo(String s, int n) => '${ord[n]} misterio ${singular(s)}';
 
   List<String>? lectura(String s, int n) {
@@ -494,6 +495,13 @@ class _InicioState extends State<Inicio> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 14, color: Color(0xEBFFFFFF))),
+        if (x.cita(serie, misterio).isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(x.cita(serie, misterio),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, fontStyle: FontStyle.italic, color: Color(0xD9FFFFFF))),
+        ],
       ]),
     );
   }
