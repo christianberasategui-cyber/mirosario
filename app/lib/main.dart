@@ -1056,9 +1056,7 @@ class _InicioState extends State<Inicio> {
                           )),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      _turno(),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 10),
                       Row(children: [
                         _decenas(),
                         const SizedBox(width: 6),
