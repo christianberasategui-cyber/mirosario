@@ -440,6 +440,7 @@ html.noche .masorigen{color:#8ab4f8}
       <h3>Cómo rezar</h3>
       <div class="seg" role="group" aria-label="Modo">
         <button id="mRez" aria-pressed="true">Rezo con la app</button>
+        <button id="mEsc" aria-pressed="false">Escuchar</button>
         <button id="mSil" aria-pressed="false">Sin audio</button>
       </div>
       <p class="mini" id="modoInfo"></p>
@@ -705,13 +706,14 @@ const HOY=['glo','goz','dol','glo','lum','dol','goz'][dHoy];
 const st={guia:'h',modo:'rez',mist:1,serie:HOY,largo:'completa',jac:'con',esc:1,let:'sin'};
 const MIS=n=>{const S=SETS[st.serie],tit=ORD[n]+' misterio '+S.sg,it=S.it[n-1];return{t:tit,s:it,c:(S.cit||[])[n-1]||'',a:tit+': '+it.charAt(0).toLowerCase()+it.slice(1)+'.',l:LECT[st.serie+'-'+n]||(st.serie==='goz'?LECT[n]:null)}};
 const ser=$('serie');ser.innerHTML=Object.entries(SETS).map(([k,v])=>`<option value="${k}">${v.n} · ${v.d}${k===HOY?' (hoy)':''}</option>`).join('');ser.value=HOY;
-const MODOS={rez:'La app dice la parte de la guía y deja el silencio para la tuya.',sil:'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar oración por oración.'};
+const MODOS={rez:'La app dice la parte de la guía y deja el silencio para la tuya.',esc:'Rezan Daniela y Ald a dos voces: en cada misterio se turnan quién empieza y quién responde.',sil:'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar oración por oración.'};
 function info(){
  const S=SETS[st.serie];
  $('screen').dataset.serie=st.serie;document.body.dataset.serie=st.serie;$('screen').dataset.m=st.mist;
  $('hoyTxt').innerHTML=`Hoy ${DIA[dHoy]}<br>${SETS[HOY].n.toLowerCase()}`;
  const yo=st.modo!=='esc';
- const ini=st.mist%2===1?'la guía':(yo?'vos':'el grupo');const resp=st.mist%2===1?(yo?'vos':'el grupo'):'la guía';
+ const vg=st.guia==='m'?'Daniela':'Ald',vo=st.guia==='m'?'Ald':'Daniela',g=yo?'la guía':vg,o=yo?'vos':vo;
+ const ini=st.mist%2===1?g:o;const resp=st.mist%2===1?o:g;
  $('turno').innerHTML=`En el ${st.mist}° misterio inicia <b>${ini}</b> y responde <b>${resp}</b>. En cada misterio se alternan.`;
  markD(st.mist);const M=MIS(st.mist);$('mistTit').textContent=M.t;$('cintaTxt').textContent=M.t;$('subt').textContent=M.s+' · '+S.d;$('citaTxt').textContent=M.c;
  $('modoInfo').textContent=MODOS[st.modo];
@@ -721,7 +723,7 @@ function info(){
 }
 const seg=(ids,key,vals)=>ids.forEach((id,k)=>$(id).onclick=()=>{if(running)detener();st[key]=vals[k];ids.forEach((j,m)=>$(j).setAttribute('aria-pressed',m===k));info()});
 let running=false;
-seg(['vh','vm'],'guia',['h','m']);seg(['mRez','mSil'],'modo',['rez','sil']);
+seg(['vh','vm'],'guia',['h','m']);seg(['mRez','mEsc','mSil'],'modo',['rez','esc','sil']);
 $('desde').onchange=()=>{st.mist=+$('desde').value;info()};
 ser.onchange=()=>{st.serie=ser.value;info()};
 
@@ -730,7 +732,7 @@ info();
 // pasos del rosario: cada paso es un texto con quién lo dice, la cuenta y el misterio
 function pasos(){
  const P=[],yo=st.modo!=='esc';
- const lab=x=>x==='guia'?(st.guia==='h'?'Guía · hombre':'Guía · mujer'):(yo?'Te toca a vos':'Todos');
+ const NOM={h:'Ald',m:'Daniela'},lab=x=>st.modo==='esc'?NOM[x==='guia'?st.guia:(st.guia==='h'?'m':'h')]:x==='guia'?(st.guia==='h'?'Guía · hombre':'Guía · mujer'):(yo?'Te toca a vos':'Todos');
  const par=(pair,m,b,iniGuia,ot)=>{const [a,z]=iniGuia?['guia','grupo']:['grupo','guia'];P.push({t:pair[0],q:lab(a),lado:a,otra:ot&&a==='guia'?1:0,au:ot?[ot+'-0']:0,m,b});P.push({t:pair[1],q:lab(z),lado:z,otra:ot&&z==='guia'?1:0,au:ot?[ot+'-1']:0,m,b})};
  {const it=(st.int||'').trim().replace(/[.\s]+$/,'');if(it)P.push({t:'Ofrecemos este Rosario por '+it+'.',q:lab('guia'),lado:'guia',m:$('ext').checked?0:+$('desde').value,b:-1});}
  if($('ext').checked){
@@ -831,7 +833,7 @@ const decir=p=>{
   const esGuia=p.lado==='guia'&&!p.otra,gen=esGuia?st.guia:(st.guia==='h'?'m':'h');
   // reflexión, jaculatorias y segunda voz: Ald o Daniela, la contraria a la guía.
   // La guía mujer es Daniela; la guía hombre sigue con la voz del dispositivo.
-  const lista=(p.au&&p.au.length&&(p.otra||p.lado==='grupo'))?p.au:((gen==='m'||!esGuia)?['t-'+fnv(p.t.trim())]:null);
+  const lista=(p.au&&p.au.length&&(p.otra||p.lado==='grupo'))?p.au:((gen==='m'||!esGuia||st.modo==='esc')?['t-'+fnv(p.t.trim())]:null);
   return lista?tocar(gen,lista).catch(()=>decirTTS(p)):decirTTS(p)};
 function probar(gen){if(!synth)return;cargar();synth.cancel();const u=new SpeechSynthesisUtterance(gen==='h'?'Dios te salve, María, llena eres de gracia, el Señor es contigo.':'Santa María, Madre de Dios, ruega por nosotros, pecadores.');u.voice=pick(gen)||null;u.lang=(u.voice&&u.voice.lang)||'es-AR';u.rate=0.95;synth.speak(u)}
 if($('vozH'))$('vozH').onchange=e=>{elegida.h=e.target.value};if($('vozM'))$('vozM').onchange=e=>{elegida.m=e.target.value};
