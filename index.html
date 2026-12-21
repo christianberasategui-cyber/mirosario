@@ -741,7 +741,7 @@ function pasos(){
   const M=MIS(m),ig=m%2===1;
   P.push({t:M.a,q:'Anuncio',lado:'guia',m,b:-1});
   if(M.l)P.push({t:M.l[1],q:M.l[0],lado:'guia',m,b:-1});
-  for(const r of elegidas(st.serie,m))P.push({t:r.t,q:'Reflexión · '+r.a,lado:'guia',m,b:-1});
+  for(const r of elegidas(st.serie,m))P.push({t:r.t,q:'Reflexión · '+r.a,lado:'guia',otra:1,m,b:-1});
   par(PN,m,0,ig);for(let i=1;i<=10;i++)par(AVE,m,i,ig);if(!ig)P.push({t:'Gloria',q:lab('guia'),lado:'guia',m,b:11});par(GL,m,11,ig);if(st.jac==='con')par(JAC,m,11,ig);
  }
  if(st.let==='con'){for(const x of LET.TRES_AVE)par(x,6,-1,true)}
@@ -803,9 +803,9 @@ const decir=p=>new Promise(res=>{
   const fin=()=>{if(listo)return;listo=true;clearTimeout(t1);clearTimeout(t2);res()};
   const u=new SpeechSynthesisUtterance(p.t);
   const g=st.guia,otro=g==='h'?'m':'h';
-  u.voice=pick(p.lado==='guia'?g:otro)||null;u.lang=(u.voice&&u.voice.lang)||'es-AR';
+  u.voice=pick(p.lado==='guia'&&!p.otra?g:otro)||null;u.lang=(u.voice&&u.voice.lang)||'es-AR';
   // sin alterar el tono: cambiar el pitch es lo que más "robotiza" una voz
-  u.rate=(p.lado==='guia'?0.95:0.92)*(st.vel||1);u.pitch=1;
+  u.rate=(p.lado==='guia'&&!p.otra?0.95:0.92)*(st.vel||1);u.pitch=1;
   u.onstart=()=>{empezo=true};
   u.onend=()=>setTimeout(fin,350);u.onerror=()=>{if(!empezo)sinVoz();fin()};
   // si a los 3 segundos no empezó a hablar, se sigue sin voz
