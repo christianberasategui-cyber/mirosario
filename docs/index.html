@@ -297,6 +297,25 @@ body[data-serie] .panel select:focus{outline:2px solid var(--mx);outline-offset:
 body[data-serie] .btn-compartir{color:var(--mx)}body[data-serie] .btn-compartir:hover{background:color-mix(in srgb,var(--mx) 8%,#fff)}
 body[data-serie] .panel h3{color:var(--gc-tinta)}
 body[data-serie] .screen .decenas{color:color-mix(in srgb,var(--mx) 80%,#000)}
+.panel textarea{width:100%;box-sizing:border-box;border:1px solid var(--gc-borde);border-radius:4px;padding:8px 10px;font:400 14px/1.4 Roboto,Arial,sans-serif;color:var(--gc-tinta);background:#fff;resize:vertical}
+body[data-serie] .panel textarea:focus{outline:2px solid var(--mx);outline-offset:1px}
+html.noche{color-scheme:dark;--gc-tinta:#e8eaed;--gc-gris:#9aa0a6;--gc-borde:#3c4043;--gc-fondo:#28292c}
+html.noche body,html.noche .stage{background:#202124!important;color:#e8eaed}
+html.noche .phone,html.noche .screen.t-norte,html.noche .screen .inner,html.noche .screen .appbar,html.noche .origen{background:#202124!important;border-color:#3c4043!important}
+html.noche .screen .appbar small,html.noche .origen{color:#9aa0a6!important}
+html.noche .screen .cuadro,html.noche .screen .rezo,html.noche .panel .grupo,html.noche .panel details,html.noche .btn-compartir,html.noche .screen #stop{background:#292a2d!important;border-color:#3c4043!important}
+html.noche body[data-serie] .screen .turno,html.noche .screen .turno{background:color-mix(in srgb,var(--mx,#1967d2) 22%,#202124)!important;color:color-mix(in srgb,var(--mx,#1967d2) 35%,#fff)!important}
+html.noche body[data-serie] .screen .turno b,html.noche body[data-serie] .screen .turno strong{color:#fff!important}
+html.noche .screen .rezo.tuyo{background:#1e3527!important;border-color:#5bb974!important}
+html.noche .panel select,html.noche .panel textarea,html.noche .panel .seg button{background:#202124!important;color:#e8eaed!important;border-color:#5f6368!important}
+html.noche body[data-serie] .panel .seg button[aria-pressed=true]{background:color-mix(in srgb,var(--mx) 30%,#202124)!important;color:#fff!important;border-color:color-mix(in srgb,var(--mx) 60%,#202124)!important}
+html.noche .panel .refl{background:#28292c!important;color:#e8eaed!important}
+html.noche .screen .cuentas i{background:#5f6368!important}
+html.noche body[data-serie] .screen .cuentas i.ok{background:color-mix(in srgb,var(--mx) 55%,#202124)!important}
+html.noche body[data-serie] .screen .decenas{color:color-mix(in srgb,var(--mx) 40%,#fff)}
+html.noche body[data-serie] .btn-compartir,html.noche body[data-serie] .screen #stop{color:color-mix(in srgb,var(--mx) 45%,#fff)!important}
+html.noche .panel a{color:#8ab4f8!important}
+.screen .cuentas i{cursor:pointer}.screen .cuentas i:hover{transform:scale(1.25)}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#1967d2"><meta name="apple-mobile-web-app-title" content="Rosario"></head>
 <body>
@@ -342,7 +361,7 @@ body[data-serie] .screen .decenas{color:color-mix(in srgb,var(--mx) 80%,#000)}
         </div>
         <p class="turno" id="turno"></p>
         <div class="decenas" id="decenas" aria-label="Avance de los cinco misterios"></div>
-        <div class="cuentas" id="cuentas" aria-hidden="true"></div>
+        <div class="cuentas" id="cuentas" aria-label="Cuentas: tocá una para rezar desde ahí"></div>
         <div class="rezo" id="rezo" aria-live="polite">
           <div class="quien" id="quien">Listo para comenzar</div>
           <div class="txt" id="txt">Elegí cómo rezar y tocá “Recemos juntos”.</div>
@@ -407,6 +426,18 @@ body[data-serie] .screen .decenas{color:color-mix(in srgb,var(--mx) 80%,#000)}
         <button id="tG" aria-pressed="false">Grande</button>
         <button id="tM" aria-pressed="false">Muy grande</button>
       </div>
+      <div class="seg" role="group" aria-label="Velocidad de la voz" style="margin-top:10px">
+        <button id="vLen" aria-pressed="false">Voz lenta</button>
+        <button id="vNor" aria-pressed="true">Normal</button>
+        <button id="vRap" aria-pressed="false">Rápida</button>
+      </div>
+      <div class="seg" role="group" aria-label="Pantalla" style="margin-top:10px">
+        <button id="pCla" aria-pressed="true">Modo claro</button>
+        <button id="pNoc" aria-pressed="false">Modo nocturno</button>
+      </div>
+      <label class="vlab" for="intencion" style="display:block;margin-top:12px">Intención personal</label>
+      <textarea id="intencion" rows="2" maxlength="160" placeholder="Por ejemplo: por la salud de mi mamá"></textarea>
+      <p class="mini">La guía la dice al empezar el Rosario.</p>
       <p class="mini" id="vozinfo"></p>
     </div>
 
@@ -508,6 +539,8 @@ const SALVE=['Dios te salve, Reina y Madre de misericordia, vida, dulzura y espe
 // cuentas y avance
 const c=$('cuentas');c.innerHTML='<b></b><i class="pn"></i>'+'<i></i>'.repeat(10)+'<i class="pn"></i>';
 const beads=[...c.querySelectorAll('i')];
+let saltoA=null;
+const saltar=P=>{if(!saltoA)return P;const s=saltoA;saltoA=null;const k=P.findIndex(p=>p.m===s.m&&p.b>=s.b);return k>0?P.slice(k):P};
 const mark=i=>beads.forEach((e,k)=>{e.classList.toggle('on',k===i);e.classList.toggle('ok',i>=0&&k<i)});
 const decs=$('decenas');decs.innerHTML='Misterio '+[1,2,3,4,5].map(n=>`<span>${n}</span>`).join('');
 decs.querySelectorAll('span').forEach((e,k)=>{e.setAttribute('role','button');e.setAttribute('tabindex','0');e.setAttribute('aria-label','Rezar desde el misterio '+(k+1));const ir=()=>{if(running)detener();$('desde').value=String(k+1);st.mist=k+1;info()};e.onclick=ir;e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ir()}}});
@@ -585,6 +618,7 @@ function pasos(){
  const P=[],yo=st.modo!=='esc';
  const lab=x=>x==='guia'?(st.guia==='h'?'Guía · hombre':'Guía · mujer'):(yo?'Te toca a vos':'Todos');
  const par=(pair,m,b,iniGuia)=>{const [a,z]=iniGuia?['guia','grupo']:['grupo','guia'];P.push({t:pair[0],q:lab(a),lado:a,m,b});P.push({t:pair[1],q:lab(z),lado:z,m,b})};
+ {const it=(st.int||'').trim().replace(/[.\s]+$/,'');if(it)P.push({t:'Ofrecemos este Rosario por '+it+'.',q:lab('guia'),lado:'guia',m:$('ext').checked?0:+$('desde').value,b:-1});}
  if($('ext').checked){
   par(CRUZ,0,-1,true);par(PESAME,0,-1,true);par(PN,0,0,true);
   for(let i=0;i<3;i++)par(AVE,0,i+1,true);
@@ -656,7 +690,7 @@ const decir=p=>new Promise(res=>{
   const g=st.guia,otro=g==='h'?'m':'h';
   u.voice=pick(p.lado==='guia'?g:otro)||null;u.lang=(u.voice&&u.voice.lang)||'es-AR';
   // sin alterar el tono: cambiar el pitch es lo que más "robotiza" una voz
-  u.rate=p.lado==='guia'?0.95:0.92;u.pitch=1;
+  u.rate=(p.lado==='guia'?0.95:0.92)*(st.vel||1);u.pitch=1;
   u.onstart=()=>{empezo=true};
   u.onend=()=>setTimeout(fin,350);u.onerror=()=>{if(!empezo)sinVoz();fin()};
   // si a los 3 segundos no empezó a hablar, se sigue sin voz
@@ -675,7 +709,7 @@ function detener(){run++;running=false;if(synth)try{synth.cancel()}catch(e){};re
 function avanzar(){if(pos>=cola.length){fin();return}mostrar(cola[pos++]);$('go').textContent=pos>=cola.length?'Terminar':'Siguiente'}
 $('go').onclick=async()=>{
   if(st.modo==='sil'){
-    if(!running){running=true;cola=pasos();pos=0;mark(-1)}
+    if(!running){running=true;cola=saltar(pasos());pos=0;mark(-1)}
     avanzar();return;
   }
   const id=++run;running=true;vozOk=true;
@@ -683,12 +717,15 @@ $('go').onclick=async()=>{
   if(synth)try{if(synth.speaking||synth.pending)synth.cancel()}catch(e){}
   try{
    cargar();
-   const P=pasos();mark(-1);$('go').textContent='Rezando…';
+   const P=saltar(pasos());mark(-1);$('go').textContent='Rezando…';
    for(const p of P){if(id!==run)return;mostrar(p);await decir(p)}
    if(id===run)fin();
   }catch(e){running=false;$('quien').textContent='No pudo empezar';$('txt').textContent='Algo falló en este navegador. Probá el modo “Sin audio”.';$('go').textContent='Recemos juntos';console.error(e)}
 };
 rezo.onclick=()=>{if(st.modo==='sil'&&running)avanzar()};
+beads.forEach((e,k)=>{const n=k===0?'el Padrenuestro':k===11?'el Gloria':'el '+k+'° Avemaría';e.setAttribute('role','button');e.setAttribute('tabindex','0');e.setAttribute('aria-label','Rezar desde '+n);e.title='Rezar desde '+n;
+ const ir=()=>{const m=st.mist;if(running)detener();$('desde').value=String(m);st.mist=m;info();saltoA={m,b:k};$('go').click()};
+ e.onclick=ir;e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ir()}}});
 $('stop').onclick=()=>{detener();$('quien').textContent='Detenido';$('txt').textContent='Tocá “Recemos juntos” para empezar de nuevo.'};
 
 
@@ -717,6 +754,14 @@ const JAC=['Oh Jesús mío, perdona nuestros pecados, líbranos del fuego del in
  const setLet=v=>{st.let=v;marca(['lCon','lSin'],v==='con'?0:1);gu('let',v)};
  if($('lCon')){$('lCon').onclick=()=>{det();setLet('con')};$('lSin').onclick=()=>{det();setLet('sin')}}
  setLet(le('let','sin'));
+ const VEL=[0.8,1,1.2];
+ const setVel=k=>{st.vel=VEL[k];marca(['vLen','vNor','vRap'],k);gu('vel',String(k))};
+ if($('vLen')){$('vLen').onclick=()=>setVel(0);$('vNor').onclick=()=>setVel(1);$('vRap').onclick=()=>setVel(2)}
+ setVel(+le('vel','1'));
+ const setNoc=v=>{document.documentElement.classList.toggle('noche',v);marca(['pCla','pNoc'],v?1:0);gu('noche',v?'1':'0');const m=document.querySelector('meta[name=theme-color]');if(m)m.content=v?'#202124':'#1967d2'};
+ if($('pCla')){$('pCla').onclick=()=>setNoc(false);$('pNoc').onclick=()=>setNoc(true)}
+ setNoc(le('noche','0')==='1');
+ const ti=$('intencion');if(ti){ti.value=le('int','');st.int=ti.value;ti.addEventListener('input',()=>{st.int=ti.value;gu('int',ti.value)})}
 
 })();
 }

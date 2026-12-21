@@ -10,16 +10,27 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 import 'package:shared_preferences/shared_preferences.dart';
 
 // ---------------------------------------------------------------- colores
+final ValueNotifier<bool> nocheVN = ValueNotifier(false);
+bool get modoNoche => nocheVN.value;
 // estilo Google Classroom
-const cFondo = Color(0xFFFFFFFF);
-const cFondo2 = Color(0xFFDADCE0); // bordes
-const cTinta = Color(0xFF3C4043);
-const cSuave = Color(0xFF5F6368);
-const cTarjeta = Color(0xFFFFFFFF);
+Color get cFondo =>
+    modoNoche ? const Color(0xFF202124) : const Color(0xFFFFFFFF);
+Color get cFondo2 =>
+    modoNoche ? const Color(0xFF3C4043) : const Color(0xFFDADCE0);
+Color get cTinta =>
+    modoNoche ? const Color(0xFFE8EAED) : const Color(0xFF3C4043);
+Color get cSuave =>
+    modoNoche ? const Color(0xFF9AA0A6) : const Color(0xFF5F6368);
+Color get cTarjeta =>
+    modoNoche ? const Color(0xFF292A2D) : const Color(0xFFFFFFFF);
 const cRojo = Color(0xFF1967D2); // acento (azul)
 const cOro = Color(0xFF1967D2);
 const cBoton = Color(0xFF1967D2);
@@ -160,15 +171,22 @@ class RosarioApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Rosario criollo',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: cFondo,
-        colorScheme: ColorScheme.fromSeed(seedColor: cBoton, surface: cFondo),
+    return ValueListenableBuilder<bool>(
+      valueListenable: nocheVN,
+      builder: (context, noche, _) => MaterialApp(
+        title: 'Rosario criollo',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          useMaterial3: true,
+          brightness: noche ? Brightness.dark : Brightness.light,
+          scaffoldBackgroundColor: cFondo,
+          colorScheme: ColorScheme.fromSeed(
+              seedColor: cBoton,
+              surface: cFondo,
+              brightness: noche ? Brightness.dark : Brightness.light),
+        ),
+        home: const Inicio(),
       ),
-      home: const Inicio(),
     );
   }
 }
@@ -295,6 +313,11 @@ class _InicioState extends State<Inicio> {
   double get escala => const [1.0, 1.2, 1.4][letra];
   String autor = 'agustin';
   String? vozGuia, vozGrupo;
+  int velocidad = 1; // 0 lenta, 1 normal, 2 rápida
+  double get factorVel => const [0.8, 1.0, 1.2][velocidad];
+  String intencion = '';
+  bool recordatorio = false;
+  TimeOfDay horaRecordatorio = const TimeOfDay(hour: 20, minute: 0);
 
   // estado del rezo
   int misterio = 1;
@@ -328,6 +351,12 @@ class _InicioState extends State<Inicio> {
       jaculatorias = p.getBool('jaculatorias') ?? true;
       letanias = p.getBool('letanias') ?? false;
       letra = (p.getInt('letra') ?? 0).clamp(0, 2);
+      velocidad = (p.getInt('velocidad') ?? 1).clamp(0, 2);
+      intencion = p.getString('intencion') ?? '';
+      nocheVN.value = p.getBool('noche') ?? false;
+      recordatorio = p.getBool('recordatorio') ?? false;
+      horaRecordatorio = TimeOfDay(
+          hour: p.getInt('recHora') ?? 20, minute: p.getInt('recMin') ?? 0);
       final m = Modo.values[p.getInt('modo') ?? 1];
       modo = m == Modo.escuchar ? Modo.rezar : m;
       vozGuia = p.getString('vozGuia');
@@ -346,9 +375,68 @@ class _InicioState extends State<Inicio> {
     await p.setBool('jaculatorias', jaculatorias);
     await p.setBool('letanias', letanias);
     await p.setInt('letra', letra);
+    await p.setInt('velocidad', velocidad);
+    await p.setString('intencion', intencion);
+    await p.setBool('noche', modoNoche);
+    await p.setBool('recordatorio', recordatorio);
+    await p.setInt('recHora', horaRecordatorio.hour);
+    await p.setInt('recMin', horaRecordatorio.minute);
     await p.setInt('modo', modo.index);
     if (vozGuia != null) await p.setString('vozGuia', vozGuia!);
     if (vozGrupo != null) await p.setString('vozGrupo', vozGrupo!);
+  }
+
+  // ------------------------------------------------ recordatorio diario
+  static final FlutterLocalNotificationsPlugin notis =
+      FlutterLocalNotificationsPlugin();
+  static bool _notisListas = false;
+
+  Future<void> _prepararNotis() async {
+    if (_notisListas) return;
+    tzdata.initializeTimeZones();
+    try {
+      final zona = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(zona.identifier));
+    } catch (_) {
+      tz.setLocalLocation(tz.getLocation('America/Argentina/Cordoba'));
+    }
+    await notis.initialize(
+        settings: const InitializationSettings(
+            android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+    _notisListas = true;
+  }
+
+  /// Programa (o quita) el aviso diario. Devuelve false si el teléfono no dio permiso.
+  Future<bool> aplicarRecordatorio() async {
+    try {
+      await _prepararNotis();
+      await notis.cancel(id: 1);
+      if (!recordatorio) return true;
+      final android = notis.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      final ok = await android?.requestNotificationsPermission() ?? true;
+      if (!ok) return false;
+      final ahora = tz.TZDateTime.now(tz.local);
+      var cuando = tz.TZDateTime(tz.local, ahora.year, ahora.month, ahora.day,
+          horaRecordatorio.hour, horaRecordatorio.minute);
+      if (!cuando.isAfter(ahora)) cuando = cuando.add(const Duration(days: 1));
+      await notis.zonedSchedule(
+        id: 1,
+        title: 'Rosario criollo',
+        body: 'Es la hora de rezar el Rosario. Recemos juntos.',
+        scheduledDate: cuando,
+        notificationDetails: const NotificationDetails(
+            android: AndroidNotificationDetails(
+                'recordatorio', 'Recordatorio diario',
+                channelDescription: 'Aviso diario para rezar el Rosario',
+                importance: Importance.defaultImportance)),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   // ------------------------------------------------ voz del teléfono
@@ -413,7 +501,7 @@ class _InicioState extends State<Inicio> {
       // si las dos partes usan la misma voz, se distinguen apenas con el tono
       final misma = vozGuia == vozGrupo;
       await tts.setPitch(misma ? (esGuia ? 1.0 : 0.88) : 1.0);
-      await tts.setSpeechRate(esGuia ? 0.47 : 0.45);
+      await tts.setSpeechRate((esGuia ? 0.47 : 0.45) * factorVel);
       final r = await tts.speak(texto);
       if (r != 1) await Future.delayed(_tiempo(texto));
     } catch (_) {
@@ -439,6 +527,11 @@ class _InicioState extends State<Inicio> {
       p.add(Paso(o[1], lab(z), z, m, b));
     }
 
+    final it = intencion.trim().replaceAll(RegExp(r'[.\s]+$'), '');
+    if (it.isNotEmpty) {
+      p.add(Paso('Ofrecemos este Rosario por $it.', lab(Lado.guia), Lado.guia,
+          inicioYSalve ? 0 : desde, -1));
+    }
     if (inicioYSalve) {
       par(x.cruz, 0, -1, true);
       par(x.pesame, 0, -1, true);
@@ -513,12 +606,32 @@ class _InicioState extends State<Inicio> {
     });
   }
 
+  ({int m, int c})? saltoA;
+  List<Paso> _saltar(List<Paso> p) {
+    final s = saltoA;
+    saltoA = null;
+    if (s == null) return p;
+    final k = p.indexWhere((x) => x.misterio == s.m && x.cuenta >= s.c);
+    return k > 0 ? p.sublist(k) : p;
+  }
+
+  Future<void> _desdeCuenta(int c) async {
+    final m = misterio.clamp(1, 5);
+    if (rezando) await _detener();
+    setState(() {
+      desde = m;
+      misterio = m;
+    });
+    saltoA = (m: m, c: c);
+    await _empezar();
+  }
+
   Future<void> _empezar() async {
     if (modo == Modo.silencio) {
       if (!rezando) {
         setState(() {
           rezando = true;
-          cola = _pasos();
+          cola = _saltar(_pasos());
           pos = 0;
           decenasHechas.clear();
         });
@@ -531,7 +644,7 @@ class _InicioState extends State<Inicio> {
       rezando = true;
       decenasHechas.clear();
     });
-    final p = _pasos();
+    final p = _saltar(_pasos());
     for (final paso in p) {
       if (id != corrida) return;
       _mostrar(paso);
@@ -605,7 +718,7 @@ class _InicioState extends State<Inicio> {
         child: Column(children: [
           _encabezado(x, hoy),
           _origen(),
-          const Divider(height: 1, thickness: 1, color: cFondo2),
+          Divider(height: 1, thickness: 1, color: cFondo2),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
@@ -664,7 +777,7 @@ class _InicioState extends State<Inicio> {
             maxLines: origenAbierto ? null : 1,
             overflow:
                 origenAbierto ? TextOverflow.visible : TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, height: 1.4, color: cSuave)),
+            style: TextStyle(fontSize: 13, height: 1.4, color: cSuave)),
       ),
     );
   }
@@ -680,23 +793,23 @@ class _InicioState extends State<Inicio> {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Rosario criollo',
+            Text('Rosario criollo',
                 style: TextStyle(fontSize: 22, color: cSuave, height: 1.1)),
-            const Text('Recemos juntos',
+            Text('Recemos juntos',
                 style: TextStyle(fontSize: 13, color: cSuave, height: 1.3)),
           ]),
         ),
         Text(
             'Hoy $diaHoy\n${x.nombreSerie(Datos.serieDelDia(hoy)).toLowerCase()}',
             textAlign: TextAlign.right,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 12,
                 color: cSuave,
                 height: 1.25,
                 fontWeight: FontWeight.w500)),
         IconButton(
           tooltip: 'Ajustes',
-          icon: const Icon(Icons.tune, color: cSuave),
+          icon: Icon(Icons.tune, color: cSuave),
           onPressed: _abrirAjustes,
         ),
       ]),
@@ -750,7 +863,7 @@ class _InicioState extends State<Inicio> {
           value: serie,
           isExpanded: true,
           isDense: true,
-          style: const TextStyle(fontSize: 15, color: cTinta),
+          style: TextStyle(fontSize: 15, color: cTinta),
           items: [
             for (final s in Datos.series)
               DropdownMenuItem(
@@ -778,23 +891,30 @@ class _InicioState extends State<Inicio> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-          color: Color.lerp(Colors.white, _mc, 0.12)!,
+          color: Color.lerp(cFondo, _mc, modoNoche ? 0.22 : 0.12)!,
           borderRadius: BorderRadius.circular(8)),
       child: Text.rich(TextSpan(
           style: TextStyle(
-              fontSize: 14, color: Color.lerp(_mc, Colors.black, 0.25)),
+              fontSize: 14,
+              color: (modoNoche
+                  ? Color.lerp(_mc, Colors.white, 0.65)!
+                  : Color.lerp(_mc, Colors.black, 0.25)!)),
           children: [
             TextSpan(text: 'En el $misterio° misterio inicia '),
             TextSpan(
                 text: ini,
                 style: TextStyle(
-                    color: Color.lerp(_mc, Colors.black, 0.25),
+                    color: (modoNoche
+                        ? Color.lerp(_mc, Colors.white, 0.65)!
+                        : Color.lerp(_mc, Colors.black, 0.25)!),
                     fontWeight: FontWeight.w700)),
             const TextSpan(text: ' y responde '),
             TextSpan(
                 text: resp,
                 style: TextStyle(
-                    color: Color.lerp(_mc, Colors.black, 0.25),
+                    color: (modoNoche
+                        ? Color.lerp(_mc, Colors.white, 0.65)!
+                        : Color.lerp(_mc, Colors.black, 0.25)!),
                     fontWeight: FontWeight.w700)),
             const TextSpan(text: '.'),
           ])),
@@ -856,28 +976,39 @@ class _InicioState extends State<Inicio> {
         actual != null && actual!.misterio >= 1 && actual!.misterio <= 5;
     final c = enMisterio ? cuentaActual : -2;
     Widget cuenta(int i, double t) {
-      var col = const Color(0xFFDADCE0);
-      if (c >= 0 && i < c) col = Color.lerp(Colors.white, _mc, 0.45)!;
+      var col = cFondo2;
+      if (c >= 0 && i < c) col = Color.lerp(cFondo, _mc, 0.45)!;
       if (i == c) col = _mc;
       final tam = i == c ? t * 1.22 : t;
-      return Padding(
-        padding: const EdgeInsets.only(right: 3),
-        child: Container(
-          width: tam,
-          height: tam,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-                center: const Alignment(-0.3, -0.4),
-                radius: 0.9,
-                colors: [Color.lerp(col, Colors.white, .45)!, col]),
-          ),
-        ),
-      );
+      final nombre = i == 0
+          ? 'el Padrenuestro'
+          : i == 11
+              ? 'el Gloria'
+              : 'el $i° Avemaría';
+      return Semantics(
+          button: true,
+          label: 'Rezar desde $nombre',
+          child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _desdeCuenta(i),
+              child: Padding(
+                padding: const EdgeInsets.only(right: 3),
+                child: Container(
+                  width: tam,
+                  height: tam,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                        center: const Alignment(-0.3, -0.4),
+                        radius: 0.9,
+                        colors: [Color.lerp(col, Colors.white, .45)!, col]),
+                  ),
+                ),
+              )));
     }
 
     return Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-      const Padding(
+      Padding(
           padding: EdgeInsets.only(right: 2),
           child: Icon(Icons.add, size: 16, color: cSuave)),
       cuenta(0, 14),
@@ -898,7 +1029,9 @@ class _InicioState extends State<Inicio> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
         decoration: BoxDecoration(
-          color: tuyo ? const Color(0xFFE6F4EA) : cTarjeta,
+          color: tuyo
+              ? (modoNoche ? const Color(0xFF1E3527) : const Color(0xFFE6F4EA))
+              : cTarjeta,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
               color: tuyo ? const Color(0xFF1E8E3E) : cFondo2,
@@ -915,7 +1048,7 @@ class _InicioState extends State<Inicio> {
               child: Text(p?.quien ?? 'Listo para comenzar',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                       color: cTinta)),
@@ -964,7 +1097,7 @@ class _InicioState extends State<Inicio> {
         style: OutlinedButton.styleFrom(
             foregroundColor: _mc,
             minimumSize: const Size(110, 48),
-            side: const BorderSide(color: cFondo2, width: 1),
+            side: BorderSide(color: cFondo2, width: 1),
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
             textStyle:
@@ -984,7 +1117,10 @@ class _InicioState extends State<Inicio> {
     setState(() => misterio = desde);
   }
 
-  void refrescar(VoidCallback f) => setState(f);
+  void refrescar(VoidCallback f) {
+    setState(f);
+    _guardar();
+  }
 
   Future<void> probarVoz(String? nombre) async {
     try {
@@ -1020,23 +1156,31 @@ class _AjustesState extends State<Ajustes> {
     final x = e.d!;
     final mc = e._mc;
     final h3 = TextStyle(
-        fontSize: 12, letterSpacing: 2.2, fontWeight: FontWeight.w700, color: mc);
+        fontSize: 12,
+        letterSpacing: 2.2,
+        fontWeight: FontWeight.w700,
+        color: mc);
     final base = Theme.of(context);
     return Theme(
         data: base.copyWith(
           colorScheme: base.colorScheme.copyWith(
               primary: mc,
-              secondaryContainer: Color.lerp(Colors.white, mc, 0.14),
-              onSecondaryContainer: Color.lerp(mc, Colors.black, 0.25)),
+              secondaryContainer:
+                  Color.lerp(cFondo, mc, modoNoche ? 0.3 : 0.14),
+              onSecondaryContainer: modoNoche
+                  ? Colors.white
+                  : Color.lerp(mc, Colors.black, 0.25)),
           segmentedButtonTheme: SegmentedButtonThemeData(
               style: ButtonStyle(
             backgroundColor: WidgetStateProperty.resolveWith((s) =>
                 s.contains(WidgetState.selected)
-                    ? Color.lerp(Colors.white, mc, 0.14)
+                    ? Color.lerp(cFondo, mc, modoNoche ? 0.3 : 0.14)
                     : null),
             foregroundColor: WidgetStateProperty.resolveWith((s) =>
                 s.contains(WidgetState.selected)
-                    ? Color.lerp(mc, Colors.black, 0.25)
+                    ? (modoNoche
+                        ? Colors.white
+                        : Color.lerp(mc, Colors.black, 0.25))
                     : null),
           )),
           checkboxTheme: CheckboxThemeData(
@@ -1073,7 +1217,7 @@ class _AjustesState extends State<Ajustes> {
                 Modo.silencio:
                     'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar.',
               }[e.modo]!,
-              style: const TextStyle(color: cSuave),
+              style: TextStyle(color: cSuave),
             ),
             const SizedBox(height: 14),
             SegmentedButton<bool>(
@@ -1086,7 +1230,7 @@ class _AjustesState extends State<Ajustes> {
             ),
             const SizedBox(height: 12),
             if (e.voces.isEmpty)
-              const Text(
+              Text(
                   'El teléfono no tiene voces en castellano instaladas. Instalá el idioma español en Ajustes > Salida de texto a voz. Mientras tanto el rezo avanza con el texto.',
                   style: TextStyle(color: cSuave))
             else ...[
@@ -1096,7 +1240,7 @@ class _AjustesState extends State<Ajustes> {
               _vozFila('Voz del grupo', e.vozGrupo,
                   (v) => _cambiar(() => e.vozGrupo = v)),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                   'Voces del teléfono, provisorias. En la app final las oraciones van grabadas por personas reales.',
                   style: TextStyle(color: cSuave, fontSize: 13)),
             ],
@@ -1132,7 +1276,7 @@ class _AjustesState extends State<Ajustes> {
                 onSelectionChanged: (s) =>
                     _cambiar(() => e.reflBreve = s.first),
               ),
-              const Text(
+              Text(
                   'Suena solo la reflexión del autor elegido. Si no escribió sobre un misterio, ese misterio va sin reflexión.',
                   style: TextStyle(color: cSuave, fontSize: 13)),
             ],
@@ -1146,7 +1290,7 @@ class _AjustesState extends State<Ajustes> {
               onSelectionChanged: (s) =>
                   _cambiar(() => e.jaculatorias = s.first),
             ),
-            const Text(
+            Text(
                 'Después de cada Gloria: «Oh Jesús mío…» y «María, Madre de gracia…».',
                 style: TextStyle(color: cSuave, fontSize: 13)),
             const SizedBox(height: 14),
@@ -1158,7 +1302,7 @@ class _AjustesState extends State<Ajustes> {
               selected: {e.letanias},
               onSelectionChanged: (s) => _cambiar(() => e.letanias = s.first),
             ),
-            const Text(
+            Text(
                 'Tres Avemarías, Salve, Bajo tu amparo, letanías, oración final e intenciones.',
                 style: TextStyle(color: cSuave, fontSize: 13)),
             const SizedBox(height: 14),
@@ -1171,6 +1315,76 @@ class _AjustesState extends State<Ajustes> {
               selected: {e.letra},
               onSelectionChanged: (s) => _cambiar(() => e.letra = s.first),
             ),
+            const SizedBox(height: 14),
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 0, label: Text('Voz lenta')),
+                ButtonSegment(value: 1, label: Text('Normal')),
+                ButtonSegment(value: 2, label: Text('Rápida')),
+              ],
+              selected: {e.velocidad},
+              onSelectionChanged: (s) => _cambiar(() => e.velocidad = s.first),
+            ),
+            const SizedBox(height: 14),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('Modo claro')),
+                ButtonSegment(value: true, label: Text('Modo nocturno')),
+              ],
+              selected: {modoNoche},
+              onSelectionChanged: (s) =>
+                  _cambiar(() => nocheVN.value = s.first),
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              initialValue: e.intencion,
+              maxLength: 160,
+              maxLines: 2,
+              minLines: 1,
+              decoration: const InputDecoration(
+                labelText: 'Intención personal',
+                hintText: 'Por ejemplo: por la salud de mi mamá',
+                helperText: 'La guía la dice al empezar el Rosario.',
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (v) => e.refrescar(() => e.intencion = v),
+            ),
+            const SizedBox(height: 6),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              activeThumbColor: mc,
+              title: const Text('Recordatorio diario'),
+              subtitle: Text(e.recordatorio
+                  ? 'Todos los días a las ${e.horaRecordatorio.format(context)}'
+                  : 'Un aviso en el celular para rezar'),
+              value: e.recordatorio,
+              onChanged: (v) async {
+                _cambiar(() => e.recordatorio = v);
+                final ok = await e.aplicarRecordatorio();
+                if (!ok && mounted) {
+                  _cambiar(() => e.recordatorio = false);
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text(
+                          'Para el recordatorio, permití las notificaciones de Rosario criollo en el celular.')));
+                }
+              },
+            ),
+            if (e.recordatorio)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.schedule),
+                  label: Text(
+                      'Cambiar hora: ${e.horaRecordatorio.format(context)}'),
+                  onPressed: () async {
+                    final h = await showTimePicker(
+                        context: context, initialTime: e.horaRecordatorio);
+                    if (h == null) return;
+                    _cambiar(() => e.horaRecordatorio = h);
+                    await e.aplicarRecordatorio();
+                  },
+                ),
+              ),
             const SizedBox(height: 18),
             Text('MISTERIOS', style: h3),
             Row(children: [
@@ -1249,7 +1463,7 @@ class Acerca extends StatelessWidget {
           foregroundColor: cTinta,
           title: const Text('Acerca de')),
       body: ListView(padding: const EdgeInsets.all(18), children: [
-        const Text('Rosario criollo · Recemos juntos',
+        Text('Rosario criollo · Recemos juntos',
             style: TextStyle(
                 fontWeight: FontWeight.w800, fontSize: 22, color: cTinta)),
         const SizedBox(height: 8),
@@ -1258,7 +1472,7 @@ class Acerca extends StatelessWidget {
         const SelectableText(
             'Contacto y sugerencias: christian.berasategui@gmail.com'),
         const SizedBox(height: 12),
-        const Text(
+        Text(
             'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons).',
             style: TextStyle(color: cSuave)),
         const SizedBox(height: 18),
@@ -1280,11 +1494,11 @@ class Acerca extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: SelectableText(
                     '${nombres[s]} $n: ${p[0]}${det.isEmpty ? '' : ' · $det'}\n${p[4]}',
-                    style: const TextStyle(fontSize: 13, color: cTinta)),
+                    style: TextStyle(fontSize: 13, color: cTinta)),
               );
             }),
         const SizedBox(height: 12),
-        const Text('Tipografía Alegreya (SIL Open Font License).',
+        Text('Tipografía Alegreya (SIL Open Font License).',
             style: TextStyle(fontSize: 12, color: cSuave)),
       ]),
     );
