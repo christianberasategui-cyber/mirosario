@@ -434,7 +434,7 @@ html.noche .masorigen{color:#8ab4f8}
           <select id="desde" aria-label="Empezar en el misterio"><option value="1">1°</option><option value="2">2°</option><option value="3">3°</option><option value="4">4°</option><option value="5">5°</option></select>
         </label>
       </div>
-      <label class="chk"><input type="checkbox" id="ext" checked> Inicio (Señal de la cruz, Pésame, Padrenuestro y tres Avemarías) y Salve final</label>
+      <label class="chk"><input type="checkbox" id="ext" checked> Inicio (Señal de la cruz, Pésame, Padrenuestro y tres Avemarías). Al final siempre se reza la Salve y se termina con la señal de la cruz.</label>
     </div>
 
     <div class="grupo">
@@ -469,7 +469,7 @@ html.noche .masorigen{color:#8ab4f8}
         <button id="lCon" aria-pressed="false">Con letanías</button>
         <button id="lSin" aria-pressed="true">Sin letanías</button>
       </div>
-      <p class="mini">Tres Avemarías, Salve, Bajo tu amparo, letanías, oración final e intenciones.</p>
+      <p class="mini">Tres Avemarías, Bajo tu amparo, letanías, oración final e intenciones.</p>
       <div class="seg" role="group" aria-label="Tamaño de letra" style="margin-top:10px">
         <button id="tN" aria-pressed="true">Letra normal</button>
         <button id="tG" aria-pressed="false">Grande</button>
@@ -747,14 +747,15 @@ function pasos(){
   par(PN,m,0,ig);for(let i=1;i<=10;i++)par(AVE,m,i,ig);if(!ig)P.push({t:'Gloria',q:lab('guia'),lado:'guia',m,b:11});par(GL,m,11,ig);if(st.jac==='con')par(JAC,m,11,ig,'jac');
  }
  if(st.let==='con'){for(const x of LET.TRES_AVE)par(x,6,-1,true)}
- if($('ext').checked||st.let==='con')par(SALVE,6,-1,true);
  if(st.let==='con'){
   par(LET.BAJO,6,-1,true);
   for(const x of LET.LETANIAS)par(x,6,-1,true);
   par(LET.OREMOS,6,-1,true);
   for(const [txt,k] of LET.INTENCIONES){P.push({t:txt,q:lab('guia'),lado:'guia',m:6,b:-1});par(PN,6,-1,true);par(AVE,6,-1,true);if(k==='pg')par(GL,6,-1,true);else for(const y of LET.DESCANSO)par(y,6,-1,true)}
  }
- if(st.rm==='con'){P.push({t:RM[0],q:'Rosa Mística · '+lab('guia'),lado:'guia',m:6,b:-1});par(AVE,6,-1,true);P.push({t:RM[1],q:'Rosa Mística · '+lab('guia'),lado:'guia',m:6,b:-1});par(AVE,6,-1,true);P.push({t:RM[2],q:'Rosa Mística · '+lab('guia'),lado:'guia',m:6,b:-1});par(SALVE,6,-1,true)}
+ if(st.rm==='con'){P.push({t:RM[0],q:'Rosa Mística · '+lab('guia'),lado:'guia',m:6,b:-1});par(AVE,6,-1,true);P.push({t:RM[1],q:'Rosa Mística · '+lab('guia'),lado:'guia',m:6,b:-1});par(AVE,6,-1,true);P.push({t:RM[2],q:'Rosa Mística · '+lab('guia'),lado:'guia',m:6,b:-1})}
+ // siempre se termina con la Salve y la señal de la cruz
+ par(SALVE,6,-1,true);par(CRUZ,6,-1,true);
  return P;
 }
 const rezo=$('rezo');
@@ -765,7 +766,12 @@ function mostrar(p){
  mark(p.b);$('quien').textContent=p.q;$('txt').textContent=p.t;
  rezo.classList.toggle('tuyo',p.lado==='grupo'&&st.modo!=='esc');
 }
-function fin(){running=false;rezo.classList.remove('tuyo');markD(6);mark(12);$('quien').textContent='Fin del rosario';$('txt').textContent='Rezaste los cinco misterios '+SETS[st.serie].n.toLowerCase()+'.';$('go').textContent='Recemos juntos'}
+// mantiene la pantalla encendida mientras se reza (Chrome en Android y otros navegadores modernos)
+let wl=null;
+const pedirPantalla=async()=>{try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}};
+const soltarPantalla=()=>{try{if(wl)wl.release()}catch(e){}wl=null};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&typeof running!=='undefined'&&running)pedirPantalla()});
+function fin(){soltarPantalla();running=false;rezo.classList.remove('tuyo');markD(6);mark(12);$('quien').textContent='Fin del rosario';$('txt').textContent='Rezaste los cinco misterios '+SETS[st.serie].n.toLowerCase()+'.';$('go').textContent='Recemos juntos'}
 
 // voces del dispositivo (provisorias): se prefieren las naturales/neuronales en castellano rioplatense
 let voces=[];const synth=window.speechSynthesis;const elegida={h:'',m:''};
@@ -842,9 +848,9 @@ if($('vozH'))$('vozH').onchange=e=>{elegida.h=e.target.value};if($('vozM'))$('vo
 if($('prob'))$('probH').onclick=()=>probar('h');if($('prob'))$('probM').onclick=()=>probar('m');
 
 let run=0,cola=[],pos=0;
-function detener(){run++;running=false;if(synth)try{synth.cancel()}catch(e){};if(audioActual){try{audioActual.pause()}catch(e){}audioActual=null};rezo.classList.remove('tuyo');mark(-1);$('go').textContent='Recemos juntos';st.mist=+$('desde').value;info()}
+function detener(){run++;running=false;soltarPantalla();if(synth)try{synth.cancel()}catch(e){};if(audioActual){try{audioActual.pause()}catch(e){}audioActual=null};rezo.classList.remove('tuyo');mark(-1);$('go').textContent='Recemos juntos';st.mist=+$('desde').value;info()}
 function avanzar(){if(pos>=cola.length){fin();return}mostrar(cola[pos++]);$('go').textContent=pos>=cola.length?'Terminar':'Siguiente'}
-$('go').onclick=async()=>{habilitarAudio();
+$('go').onclick=async()=>{habilitarAudio();pedirPantalla();
   if(st.modo==='sil'){
     if(!running){running=true;cola=saltar(pasos());pos=0;mark(-1)}
     avanzar();return;
