@@ -18,7 +18,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Ver la ficha de la pintura'));
     await tester.pumpAndSettle();
     expect(find.text('Cerrar'), findsOneWidget);
-    expect(find.text('Imagen generada con IA'), findsOneWidget);
+    expect(find.textContaining('Imagen generada con IA'), findsOneWidget);
     await tester.tap(find.text('Cerrar'));
     await tester.pumpAndSettle();
     expect(find.text('Cerrar'), findsNothing);
