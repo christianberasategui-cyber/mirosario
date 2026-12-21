@@ -828,10 +828,18 @@ let audioActual=null;
 // un solo reproductor, habilitado con el toque en "Recemos juntos" (los celulares bloquean el audio que no nace de un toque)
 const AUD=new Audio();AUD.preload='auto';
 const habilitarAudio=()=>{try{AUD.onended=null;AUD.onerror=null;AUD.muted=true;AUD.src='voz/m/t-40ce53cd.mp3';const src=AUD.src,q=AUD.play();const listo=()=>{if(AUD.src===src){AUD.pause();AUD.muted=false}};if(q)q.then(listo).catch(listo)}catch(e){}};
+// los audios se bajan por adelantado (el que sigue y los próximos pasos) para que no queden silencios mientras cargan
+const PRE=new Map();
+const pre=url=>{if(!PRE.has(url)){PRE.set(url,fetch(url).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(()=>url));
+  if(PRE.size>60){const k=PRE.keys().next().value,v=PRE.get(k);PRE.delete(k);v.then(u=>{if(u.startsWith('blob:'))setTimeout(()=>URL.revokeObjectURL(u),60000)})}}
+  return PRE.get(url)};
 const tocar=(gen,lista)=>new Promise((res,rej)=>{
-  const claves=lista.slice();let i=0;
-  const sig=()=>{if(i>=claves.length){audioActual=null;setTimeout(res,350);return}
-    const a=AUD;a.muted=false;a.src='voz/'+gen+'/'+claves[i++]+'.mp3';audioActual=a;a.playbackRate=st.vel||1;
+  const claves=lista.slice(),id=run;let i=0;
+  claves.forEach(c=>pre('voz/'+gen+'/'+c+'.mp3'));
+  const sig=async()=>{if(i>=claves.length){audioActual=null;setTimeout(res,350);return}
+    const src=await pre('voz/'+gen+'/'+claves[i++]+'.mp3');
+    if(id!==run){res();return}
+    const a=AUD;a.muted=false;a.src=src;audioActual=a;a.playbackRate=st.vel||1;
     a.onended=sig;a.onerror=()=>{audioActual=null;rej()};
     a.play().catch(()=>{audioActual=null;rej()})};
   sig()});
@@ -841,8 +849,11 @@ const decir=p=>{
   if(st.modo==='sil')return decirTTS(p);
   const esGuia=p.lado==='guia'&&!p.otra,gen=p.refl?'m':(esGuia?st.guia:(st.guia==='h'?'m':'h'));
   // la reflexión la lee siempre Daniela; el resto, Daniela y Carlfm a dos voces
-  const lista=(p.au&&p.au.length)?p.au:['t-'+fnv(p.t.trim())];
-  return tocar(gen,lista).catch(()=>decirTTS(p))};
+  return tocar(gen,listaDe(p)).catch(()=>decirTTS(p))};
+const genDe=p=>{const esGuia=p.lado==='guia'&&!p.otra;return p.refl?'m':(esGuia?st.guia:(st.guia==='h'?'m':'h'))};
+const listaDe=p=>(p.au&&p.au.length)?p.au:['t-'+fnv(p.t.trim())];
+// mientras suena un paso, se bajan los audios de los dos siguientes
+const adelantar=(P,j)=>{if(st.modo==='sil')return;for(const q of P.slice(j,j+2))listaDe(q).forEach(c=>pre('voz/'+genDe(q)+'/'+c+'.mp3'))};
 function probar(gen){if(!synth)return;cargar();synth.cancel();const u=new SpeechSynthesisUtterance(gen==='h'?'Dios te salve, María, llena eres de gracia, el Señor es contigo.':'Santa María, Madre de Dios, ruega por nosotros, pecadores.');u.voice=pick(gen)||null;u.lang=(u.voice&&u.voice.lang)||'es-AR';u.rate=0.95;synth.speak(u)}
 if($('vozH'))$('vozH').onchange=e=>{elegida.h=e.target.value};if($('vozM'))$('vozM').onchange=e=>{elegida.m=e.target.value};
 if($('prob'))$('probH').onclick=()=>probar('h');if($('prob'))$('probM').onclick=()=>probar('m');
@@ -861,7 +872,7 @@ $('go').onclick=async()=>{habilitarAudio();pedirPantalla();
   try{
    cargar();
    const P=saltar(pasos());mark(-1);$('go').textContent='Rezando…';
-   for(const p of P){if(id!==run)return;mostrar(p);await decir(p)}
+   for(let j=0;j<P.length;j++){const p=P[j];if(id!==run)return;mostrar(p);adelantar(P,j+1);await decir(p)}
    if(id===run)fin();
   }catch(e){running=false;$('quien').textContent='No pudo empezar';$('txt').textContent='Algo falló en este navegador. Probá el modo “Sin audio”.';$('go').textContent='Recemos juntos';console.error(e)}
 };
