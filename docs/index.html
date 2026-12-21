@@ -255,6 +255,7 @@ body::before,body::after{display:none!important}
 .screen .cuentas i{background:#dadce0!important}.screen .cuentas i.on{background:#1967d2!important}.screen .cuentas i.ok{background:#8ab4f8!important}
 .screen .cuentas b:before,.screen .cuentas b:after{background:#80868b!important}
 .banner .cita{font:italic 400 13px/1.35 Roboto,Arial,sans-serif!important;color:rgba(255,255,255,.85)!important;margin:2px 0 0!important;position:relative;z-index:1}
+.btn-compartir{display:block;width:100%;margin:12px 0 4px;padding:11px 14px;border:1px solid #dadce0;border-radius:4px;background:#fff;color:#1967d2;font:500 15px Roboto,Arial,sans-serif;cursor:pointer}.btn-compartir:hover{background:#f1f6fe}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#1967d2"><meta name="apple-mobile-web-app-title" content="Rosario"></head>
 <body>
@@ -348,6 +349,7 @@ body::before,body::after{display:none!important}
             <p class="mini" id="vozinfo">La voz de este prototipo es la del navegador, solo para mostrar el ritmo. En la app final las oraciones van grabadas por personas reales.</p>
     </div>
 
+      <button id="compartir" class="btn-compartir" type="button">Compartir Rosario criollo</button><p class="nota" id="compNota" hidden></p>
       <details class="grupo acercad"><summary>Acerca de</summary>
 <div class="acerca">
     <p><b>Rosario criollo</b> · Recemos juntos</p>
@@ -618,6 +620,12 @@ $('go').onclick=async()=>{
 rezo.onclick=()=>{if(st.modo==='sil'&&running)avanzar()};
 $('stop').onclick=()=>{detener();$('quien').textContent='Detenido';$('txt').textContent='Tocá “Recemos juntos” para empezar de nuevo.'};
 }
+
+// compartir: usa el menú del celular; si no hay, copia el enlace
+(function(){const URL_WEB='https://christianberasategui-cyber.github.io/rosariocriollo/';const b=document.getElementById('compartir'),n=document.getElementById('compNota');if(!b)return;
+b.addEventListener('click',async()=>{const d={title:'Rosario criollo',text:'Recemos juntos el Rosario a dos voces.',url:URL_WEB};
+try{if(navigator.share){await navigator.share(d);return}}catch(e){if(e&&e.name==='AbortError')return}
+try{await navigator.clipboard.writeText(URL_WEB);n.textContent='Enlace copiado: '+URL_WEB}catch(e){n.textContent='Copiá este enlace: '+URL_WEB}n.hidden=false});})();
 </script>
 </body>
 </html>
