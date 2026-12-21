@@ -876,7 +876,9 @@ class _InicioState extends State<Inicio> {
     final s = saltoA;
     saltoA = null;
     if (s == null) return p;
-    final k = p.indexWhere((x) => x.misterio == s.m && x.cuenta >= s.c);
+    // desde el Padrenuestro se empieza por el anuncio del misterio
+    final k = p.indexWhere(
+        (x) => x.misterio == s.m && (s.c == 0 || x.cuenta >= s.c));
     return k > 0 ? p.sublist(k) : p;
   }
 
