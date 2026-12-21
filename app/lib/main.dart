@@ -959,11 +959,12 @@ class _InicioState extends State<Inicio> {
     return esGuia == guiaHombre ? 'h' : 'm';
   }
 
-  // reflexión y jaculatorias: Ald o Daniela, la contraria a la guía;
-  // el resto de lo que dice la voz de mujer: Daniela
+  // reflexión, jaculatorias y segunda voz: Ald o Daniela, la contraria a la guía.
+  // La guía mujer es Daniela; la guía hombre sigue con la voz del teléfono.
   List<String>? _claves(Paso p) {
     if (p.audio != null && (p.otraVoz || p.lado == Lado.grupo)) return p.audio;
-    if (_genDe(p) == 'm') return ['t-${fnv(p.texto.trim())}'];
+    final esGuia = p.lado == Lado.guia && !p.otraVoz;
+    if (_genDe(p) == 'm' || !esGuia) return ['t-${fnv(p.texto.trim())}'];
     return null;
   }
 
