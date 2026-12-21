@@ -17,6 +17,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 // ---------------------------------------------------------------- colores
 final ValueNotifier<bool> nocheVN = ValueNotifier(false);
@@ -824,7 +825,6 @@ class _InicioState extends State<Inicio> {
         par(a, 6, -1, true);
       }
     }
-    if (inicioYSalve || letanias) par(x.salve, 6, -1, true);
     if (letanias) {
       par(bajoTuAmparo, 6, -1, true);
       for (final l in letaniasTexto) {
@@ -851,8 +851,10 @@ class _InicioState extends State<Inicio> {
       p.add(Paso(rosaMisticaTexto[1], q, Lado.guia, 6, -1));
       par(x.ave, 6, -1, true);
       p.add(Paso(rosaMisticaTexto[2], q, Lado.guia, 6, -1));
-      par(x.salve, 6, -1, true);
     }
+    // siempre se termina con la Salve y la señal de la cruz
+    par(x.salve, 6, -1, true);
+    par(x.cruz, 6, -1, true);
     return p;
   }
 
@@ -896,7 +898,15 @@ class _InicioState extends State<Inicio> {
     await _empezar();
   }
 
+  // mantiene la pantalla encendida mientras se reza, para que no se corte
+  void _pantalla(bool encendida) {
+    (encendida ? WakelockPlus.enable() : WakelockPlus.disable())
+        .catchError((_) {});
+  }
+
+
   Future<void> _empezar() async {
+    _pantalla(true);
     if (modo == Modo.silencio) {
       if (!rezando) {
         setState(() {
@@ -943,6 +953,7 @@ class _InicioState extends State<Inicio> {
   }
 
   void _fin() {
+    _pantalla(false);
     setState(() {
       rezando = false;
       actual = Paso(
@@ -986,6 +997,7 @@ class _InicioState extends State<Inicio> {
 
   Future<void> _detener() async {
     corrida++;
+    _pantalla(false);
     try {
       await tts.stop();
       await _reproductor?.stop();
@@ -1688,7 +1700,7 @@ class _AjustesState extends State<Ajustes> {
               onSelectionChanged: (s) => _cambiar(() => e.letanias = s.first),
             ),
             Text(
-                'Tres Avemarías, Salve, Bajo tu amparo, letanías, oración final e intenciones.',
+                'Tres Avemarías, Bajo tu amparo, letanías, oración final e intenciones.',
                 style: TextStyle(color: cSuave, fontSize: 13)),
             const SizedBox(height: 14),
             SegmentedButton<int>(
@@ -1798,7 +1810,7 @@ class _AjustesState extends State<Ajustes> {
               contentPadding: EdgeInsets.zero,
               activeThumbColor: mc,
               title: const Text('Rezarla al final del Rosario'),
-              subtitle: const Text('Con dos Avemarías y la Salve'),
+              subtitle: const Text('Con dos Avemarías'),
               value: e.rosaMistica,
               onChanged: (v) => _cambiar(() => e.rosaMistica = v),
             ),
@@ -1854,7 +1866,7 @@ class _AjustesState extends State<Ajustes> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               activeThumbColor: mc,
-              title: const Text('Inicio y Salve final'),
+              title: const Text('Oraciones de inicio'),
               subtitle: const Text(
                   'Señal de la cruz, Pésame, Padrenuestro y tres Avemarías al comenzar'),
               value: e.inicioYSalve,
