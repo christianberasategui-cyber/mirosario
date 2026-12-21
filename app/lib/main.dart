@@ -1,4 +1,4 @@
-// Rosario criollo · Recemos juntos
+// Rosario Criollo · Recemos juntos
 // Desarrollada por Christian Manuel Berasategui (christian.berasategui@gmail.com)
 //
 // Versión de prueba: las oraciones suenan con el motor de voz del teléfono.
@@ -174,7 +174,7 @@ class RosarioApp extends StatelessWidget {
     return ValueListenableBuilder<bool>(
       valueListenable: nocheVN,
       builder: (context, noche, _) => MaterialApp(
-        title: 'Rosario criollo',
+        title: 'Rosario Criollo',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
@@ -196,6 +196,8 @@ class Datos {
   final Map<String, dynamic> sets;
   final List<String> pn, ave, gl, cruz, pesame, salve, ord, dia;
   final Map<String, dynamic> lect, ref, pint;
+  final Map<String, String> nota;
+  final List<List<dynamic>> fiestas;
   final Map<String, String> aut;
 
   Datos(Map<String, dynamic> j)
@@ -211,7 +213,30 @@ class Datos {
         lect = Map<String, dynamic>.from(j['LECT']),
         ref = Map<String, dynamic>.from(j['REF']),
         pint = Map<String, dynamic>.from(j['PINT']),
-        aut = Map<String, String>.from(j['AUT']);
+        aut = Map<String, String>.from(j['AUT']),
+        nota = Map<String, String>.from(j['NOTA'] ?? const {}),
+        fiestas = [
+          for (final f in (j['FIESTAS'] as List? ?? const []))
+            List<dynamic>.from(f)
+        ];
+
+  /// Fiesta mariana de ese día, o null.
+  String? fiestaDe(DateTime t) {
+    for (final f in fiestas) {
+      if (f[0] == t.month && f[1] == t.day) return f[2] as String;
+    }
+    return null;
+  }
+
+  /// Próxima fiesta mariana después de ese día: [mes, día, nombre].
+  List<dynamic>? proximaFiesta(DateTime t) {
+    if (fiestas.isEmpty) return null;
+    for (final f in fiestas) {
+      final m = f[0] as int, dd = f[1] as int;
+      if (m > t.month || (m == t.month && dd > t.day)) return f;
+    }
+    return fiestas.first;
+  }
 
   static const series = ['goz', 'lum', 'dol', 'glo'];
 
@@ -318,6 +343,12 @@ class _InicioState extends State<Inicio> {
   String intencion = '';
   bool recordatorio = false;
   TimeOfDay horaRecordatorio = const TimeOfDay(hour: 20, minute: 0);
+  bool avisosFiestas = false;
+
+  // registro de rosarios rezados (queda solo en el celular)
+  int regTotal = 0;
+  Map<String, int> regMeses = {};
+  String regUltimo = '';
 
   // estado del rezo
   int misterio = 1;
@@ -361,6 +392,15 @@ class _InicioState extends State<Inicio> {
       modo = m == Modo.escuchar ? Modo.rezar : m;
       vozGuia = p.getString('vozGuia');
       vozGrupo = p.getString('vozGrupo');
+      avisosFiestas = p.getBool('avisosFiestas') ?? false;
+      regTotal = p.getInt('regTotal') ?? 0;
+      regUltimo = p.getString('regUltimo') ?? '';
+      try {
+        regMeses = Map<String, int>.from(
+            jsonDecode(p.getString('regMeses') ?? '{}') as Map);
+      } catch (_) {
+        regMeses = {};
+      }
     });
     await _prepararVoz();
   }
@@ -382,6 +422,7 @@ class _InicioState extends State<Inicio> {
     await p.setInt('recHora', horaRecordatorio.hour);
     await p.setInt('recMin', horaRecordatorio.minute);
     await p.setInt('modo', modo.index);
+    await p.setBool('avisosFiestas', avisosFiestas);
     if (vozGuia != null) await p.setString('vozGuia', vozGuia!);
     if (vozGrupo != null) await p.setString('vozGrupo', vozGrupo!);
   }
@@ -422,7 +463,7 @@ class _InicioState extends State<Inicio> {
       if (!cuando.isAfter(ahora)) cuando = cuando.add(const Duration(days: 1));
       await notis.zonedSchedule(
         id: 1,
-        title: 'Rosario criollo',
+        title: 'Rosario Criollo',
         body: 'Es la hora de rezar el Rosario. Recemos juntos.',
         scheduledDate: cuando,
         notificationDetails: const NotificationDetails(
@@ -437,6 +478,181 @@ class _InicioState extends State<Inicio> {
     } catch (_) {
       return false;
     }
+  }
+
+  /// Programa (o quita) los avisos de fiestas marianas, cada año a las 9.
+  Future<bool> aplicarFiestas() async {
+    try {
+      await _prepararNotis();
+      final fs = d?.fiestas ?? const [];
+      for (var i = 0; i < 40; i++) {
+        await notis.cancel(id: 100 + i);
+      }
+      if (!avisosFiestas) return true;
+      final android = notis.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      final ok = await android?.requestNotificationsPermission() ?? true;
+      if (!ok) return false;
+      final ahora = tz.TZDateTime.now(tz.local);
+      for (var i = 0; i < fs.length && i < 40; i++) {
+        final f = fs[i];
+        var cuando =
+            tz.TZDateTime(tz.local, ahora.year, f[0] as int, f[1] as int, 9, 0);
+        if (!cuando.isAfter(ahora)) {
+          cuando = tz.TZDateTime(
+              tz.local, ahora.year + 1, f[0] as int, f[1] as int, 9, 0);
+        }
+        await notis.zonedSchedule(
+          id: 100 + i,
+          title: 'Rosario Criollo',
+          body: 'Hoy es la fiesta de ${f[2]}. Recemos juntos.',
+          scheduledDate: cuando,
+          notificationDetails: const NotificationDetails(
+              android: AndroidNotificationDetails('fiestas', 'Fiestas marianas',
+                  channelDescription:
+                      'Aviso el día de cada fiesta de la Virgen',
+                  importance: Importance.defaultImportance)),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          matchDateTimeComponents: DateTimeComponents.dateAndTime,
+        );
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // ------------------------------------------------ registro
+  Future<void> _registrar() async {
+    final t = DateTime.now();
+    final hoy =
+        '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
+    regTotal++;
+    regMeses[hoy.substring(0, 7)] = (regMeses[hoy.substring(0, 7)] ?? 0) + 1;
+    regUltimo = hoy;
+    final p = await SharedPreferences.getInstance();
+    await p.setInt('regTotal', regTotal);
+    await p.setString('regMeses', jsonEncode(regMeses));
+    await p.setString('regUltimo', regUltimo);
+  }
+
+  Future<void> borrarRegistro() async {
+    regTotal = 0;
+    regMeses = {};
+    regUltimo = '';
+    final p = await SharedPreferences.getInstance();
+    await p.remove('regTotal');
+    await p.remove('regMeses');
+    await p.remove('regUltimo');
+  }
+
+  static const _meses = [
+    'enero',
+    'febrero',
+    'marzo',
+    'abril',
+    'mayo',
+    'junio',
+    'julio',
+    'agosto',
+    'septiembre',
+    'octubre',
+    'noviembre',
+    'diciembre'
+  ];
+  static String fechaLarga(int mes, int dia) => '$dia de ${_meses[mes - 1]}';
+
+  String textoRegistro() {
+    if (regTotal == 0) {
+      return 'Cuando termines un rosario, va a quedar anotado acá. El registro queda solo en este celular.';
+    }
+    final t = DateTime.now();
+    final mes = '${t.year}-${t.month.toString().padLeft(2, '0')}';
+    final n = regMeses[mes] ?? 0;
+    final u = regUltimo.split('-');
+    final ult = u.length == 3
+        ? ' El último, el ${fechaLarga(int.parse(u[1]), int.parse(u[2]))}.'
+        : '';
+    return 'Rezaste $regTotal ${regTotal == 1 ? 'rosario' : 'rosarios'} con la app, $n este mes.$ult';
+  }
+
+  // ------------------------------------------------ ficha de la pintura
+  void _abrirFicha() {
+    final x = d;
+    if (x == null) return;
+    final clave = '$serie-$misterio';
+    final p = x.pintura(serie, misterio);
+    final tipo = p.length > 6 && p[6] == 2
+        ? 'Pintura colonial novohispana'
+        : (p.length > 6 && p[6] == 1 ? 'Pintura colonial andina' : 'Pintura');
+    final autor =
+        [p[1], p[2]].where((v) => v.toString().isNotEmpty).join(' · ');
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: cTarjeta,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(tipo.toUpperCase(),
+                    style: TextStyle(
+                        fontSize: 12,
+                        letterSpacing: 1.2,
+                        fontWeight: FontWeight.w700,
+                        color: _mc)),
+                const SizedBox(height: 6),
+                Text(p[0].toString(),
+                    style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w500,
+                        color: cTinta,
+                        height: 1.25)),
+                if (autor.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(autor,
+                        style: TextStyle(fontSize: 15, color: cTinta)),
+                  ),
+                if (p[3].toString().isNotEmpty)
+                  Text(p[3].toString(),
+                      style: TextStyle(fontSize: 14, color: cSuave)),
+                if ((x.nota[clave] ?? '').isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.only(top: 14),
+                    padding: const EdgeInsets.only(left: 12),
+                    decoration: BoxDecoration(
+                        border: Border(left: BorderSide(color: _mc, width: 4))),
+                    child: Text(x.nota[clave]!,
+                        style: TextStyle(
+                            fontSize: 15, height: 1.5, color: cTinta)),
+                  ),
+                if (p[5].toString().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(p[5].toString(),
+                        style: TextStyle(fontSize: 12, color: cSuave)),
+                  ),
+                const SizedBox(height: 10),
+                SelectableText('Fuente: ${p[4]}',
+                    style: TextStyle(fontSize: 12, color: cSuave)),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: _mc),
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Cerrar'),
+                  ),
+                ),
+              ]),
+        ),
+      ),
+    );
   }
 
   // ------------------------------------------------ voz del teléfono
@@ -669,6 +885,7 @@ class _InicioState extends State<Inicio> {
   }
 
   void _fin() {
+    _registrar();
     setState(() {
       rezando = false;
       actual = Paso(
@@ -718,6 +935,7 @@ class _InicioState extends State<Inicio> {
         child: Column(children: [
           _encabezado(x, hoy),
           _origen(),
+          _fiestaHoy(x),
           Divider(height: 1, thickness: 1, color: cFondo2),
           Expanded(
             child: Padding(
@@ -740,8 +958,15 @@ class _InicioState extends State<Inicio> {
                               border: Border.all(color: cFondo2),
                               borderRadius: BorderRadius.circular(8),
                               color: cTarjeta),
-                          child:
-                              Center(child: Cuadro(clave: '$serie-$misterio')),
+                          child: Center(
+                              child: Semantics(
+                            button: true,
+                            label: 'Ver la ficha de la pintura',
+                            child: GestureDetector(
+                              onTap: _abrirFicha,
+                              child: Cuadro(clave: '$serie-$misterio'),
+                            ),
+                          )),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -768,6 +993,26 @@ class _InicioState extends State<Inicio> {
   static const textoOrigen =
       'El origen del Rosario se remonta al nacimiento del Avemaría en el siglo IX, como oración para honrar a María, la Madre de Dios. Parece que el Rosario tuvo su origen en la orden de san Benito y se expandió por la acción de los dominicos.';
 
+  Widget _fiestaHoy(Datos x) {
+    final f = x.fiestaDe(DateTime.now());
+    if (f == null) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+          color: modoNoche ? const Color(0xFF3B3220) : const Color(0xFFFEF7E0),
+          borderRadius: BorderRadius.circular(8)),
+      child: Text('Hoy es la fiesta de $f.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: modoNoche
+                  ? const Color(0xFFFDD663)
+                  : const Color(0xFF7A4F01))),
+    );
+  }
+
   Widget _origen() {
     return InkWell(
       onTap: () => setState(() => origenAbierto = !origenAbierto),
@@ -793,7 +1038,7 @@ class _InicioState extends State<Inicio> {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Rosario criollo',
+            Text('Rosario Criollo',
                 style: TextStyle(fontSize: 22, color: cSuave, height: 1.1)),
             Text('Recemos juntos',
                 style: TextStyle(fontSize: 13, color: cSuave, height: 1.3)),
@@ -1365,7 +1610,7 @@ class _AjustesState extends State<Ajustes> {
                   _cambiar(() => e.recordatorio = false);
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                       content: Text(
-                          'Para el recordatorio, permití las notificaciones de Rosario criollo en el celular.')));
+                          'Para el recordatorio, permití las notificaciones de Rosario Criollo en el celular.')));
                 }
               },
             ),
@@ -1383,6 +1628,61 @@ class _AjustesState extends State<Ajustes> {
                     _cambiar(() => e.horaRecordatorio = h);
                     await e.aplicarRecordatorio();
                   },
+                ),
+              ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              activeThumbColor: mc,
+              title: const Text('Avisos de fiestas marianas'),
+              subtitle: Text(() {
+                final pf = x.proximaFiesta(DateTime.now());
+                return pf == null
+                    ? 'Un aviso el día de cada fiesta de la Virgen'
+                    : 'Próxima: ${_InicioState.fechaLarga(pf[0] as int, pf[1] as int)}, ${pf[2]}';
+              }()),
+              value: e.avisosFiestas,
+              onChanged: (v) async {
+                _cambiar(() => e.avisosFiestas = v);
+                final ok = await e.aplicarFiestas();
+                if (!ok && mounted) {
+                  _cambiar(() => e.avisosFiestas = false);
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text(
+                          'Para los avisos, permití las notificaciones de Rosario Criollo en el celular.')));
+                }
+              },
+            ),
+            const SizedBox(height: 18),
+            Text('ROSARIOS REZADOS', style: h3),
+            const SizedBox(height: 6),
+            Text(e.textoRegistro(),
+                style: TextStyle(fontSize: 14, color: cTinta)),
+            if (e.regTotal > 0)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () async {
+                    final si = await showDialog<bool>(
+                        context: context,
+                        builder: (c) => AlertDialog(
+                              title: const Text('¿Borrar el registro?'),
+                              content: const Text(
+                                  'Se borran los rosarios anotados en este celular.'),
+                              actions: [
+                                TextButton(
+                                    onPressed: () => Navigator.pop(c, false),
+                                    child: const Text('Cancelar')),
+                                TextButton(
+                                    onPressed: () => Navigator.pop(c, true),
+                                    child: const Text('Borrar')),
+                              ],
+                            ));
+                    if (si == true) {
+                      await e.borrarRegistro();
+                      _cambiar(() {});
+                    }
+                  },
+                  child: const Text('Borrar registro'),
                 ),
               ),
             const SizedBox(height: 18),
@@ -1463,7 +1763,7 @@ class Acerca extends StatelessWidget {
           foregroundColor: cTinta,
           title: const Text('Acerca de')),
       body: ListView(padding: const EdgeInsets.all(18), children: [
-        Text('Rosario criollo · Recemos juntos',
+        Text('Rosario Criollo · Recemos juntos',
             style: TextStyle(
                 fontWeight: FontWeight.w800, fontSize: 22, color: cTinta)),
         const SizedBox(height: 8),
