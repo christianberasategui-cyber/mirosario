@@ -306,7 +306,7 @@ class _InicioState extends State<Inicio> {
   final Set<int> decenasHechas = {};
   int cuentaActual = -2;
   bool origenAbierto = false;
-  Color get _mc => coloresMisterio[(misterio.clamp(1, 5)) - 1];
+  Color get _mc => coloresSerie[serie] ?? const Color(0xFF1967D2);
 
   @override
   void initState() {
@@ -801,17 +801,16 @@ class _InicioState extends State<Inicio> {
     );
   }
 
-  static const coloresMisterio = [
-    Color(0xFF1967D2),
-    Color(0xFF1E8E3E),
-    Color(0xFFE8710A),
-    Color(0xFF9334E6),
-    Color(0xFFD93025)
-  ];
+  static const coloresSerie = {
+    'goz': Color(0xFF1967D2),
+    'lum': Color(0xFFE37400),
+    'dol': Color(0xFF8430CE),
+    'glo': Color(0xFFC5221F),
+  };
 
   Widget _decenas() {
     return Row(children: [
-      for (var i = 1; i <= 5; i++) _numeroMisterio(i, coloresMisterio[i - 1]),
+      for (var i = 1; i <= 5; i++) _numeroMisterio(i, _mc),
     ]);
   }
 
