@@ -811,8 +811,9 @@ class _InicioState extends State<Inicio> {
   }
 
   Widget _numeroMisterio(int i, Color c) {
+    final sel = i == misterio;
     return Padding(
-      padding: const EdgeInsets.only(right: 4),
+      padding: const EdgeInsets.only(right: 6),
       child: Semantics(
         button: true,
         label: 'Rezar desde el misterio $i',
@@ -831,20 +832,15 @@ class _InicioState extends State<Inicio> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: i == misterio ? c : Colors.white,
-              border: Border.all(
-                  width: 1.5,
-                  color:
-                      c.withValues(alpha: decenasHechas.contains(i) ? 0.5 : 1)),
+              color: sel ? c : c.withValues(alpha: 0.55),
+              border: sel ? Border.all(width: 2, color: Colors.white) : null,
+              boxShadow: sel ? [BoxShadow(color: c, spreadRadius: 2)] : null,
             ),
             child: Text('$i',
-                style: TextStyle(
+                style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: i == misterio
-                        ? Colors.white
-                        : c.withValues(
-                            alpha: decenasHechas.contains(i) ? 0.5 : 1))),
+                    color: Colors.white)),
           ),
         ),
       ),
