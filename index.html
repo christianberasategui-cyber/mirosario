@@ -65,6 +65,7 @@ body{margin:0;font:16px/1.55 "Alegreya Sans",system-ui,sans-serif;background:lig
 .cred{font-size:12px;color:var(--soft);margin:8px 4px 0;text-align:center}
 .mist{font:var(--tw) 27px/1.08 var(--tf);letter-spacing:var(--tt);margin:4px 0 4px}
 .sub{color:var(--soft);margin:0 0 12px;font-size:15px}
+.turno[hidden]{display:none!important}
 .turno{margin:0 0 10px;font-size:14px;color:var(--soft);padding:8px 12px;border-radius:10px;background:var(--bg2)}
 .turno b{color:var(--acc)}
 .decenas{display:flex;gap:6px;align-items:center;margin:0 0 10px;font-size:13px;color:var(--soft)}
@@ -407,7 +408,7 @@ html.noche .masorigen{color:#8ab4f8}
           <span class="pm" id="pMus"></span>
           <a id="pLink" href="#" target="_blank" rel="noopener">Ver la obra y su fuente</a>
         </div>
-        <p class="turno" id="turno"></p>
+        <p class="turno" id="turno" hidden></p>
         <div class="decenas" id="decenas" aria-label="Avance de los cinco misterios"></div>
         <div class="cuentas" id="cuentas" aria-label="Cuentas: tocá una para rezar desde ahí"></div>
         <div class="rezo" id="rezo" aria-live="polite">
