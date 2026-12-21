@@ -25,7 +25,8 @@ const cOro = Color(0xFF1967D2);
 const cBoton = Color(0xFF1967D2);
 const cAzulClaro = Color(0xFFE8F0FE);
 const cAzulOscuro = Color(0xFF174EA6);
-Color colorSerie(String s) => const {
+Color colorSerie(String s) =>
+    const {
       'goz': Color(0xFF1967D2),
       'lum': Color(0xFFE8710A),
       'dol': Color(0xFF9334E6),
@@ -89,14 +90,22 @@ class Datos {
   static const series = ['goz', 'lum', 'dol', 'glo'];
 
   // DateTime.weekday: 1 lunes ... 7 domingo
-  static String serieDelDia(int weekday) =>
-      const {1: 'goz', 2: 'dol', 3: 'glo', 4: 'lum', 5: 'dol', 6: 'goz', 7: 'glo'}[weekday]!;
+  static String serieDelDia(int weekday) => const {
+        1: 'goz',
+        2: 'dol',
+        3: 'glo',
+        4: 'lum',
+        5: 'dol',
+        6: 'goz',
+        7: 'glo'
+      }[weekday]!;
 
   String nombreSerie(String s) => sets[s]['n'] as String;
   String diasSerie(String s) => sets[s]['d'] as String;
   String singular(String s) => sets[s]['sg'] as String;
   String misterio(String s, int n) => (sets[s]['it'] as List)[n - 1] as String;
-  String cita(String s, int n) => ((sets[s]['cit'] as List?) ?? const [])[n - 1]?.toString() ?? '';
+  String cita(String s, int n) =>
+      ((sets[s]['cit'] as List?) ?? const [])[n - 1]?.toString() ?? '';
   String titulo(String s, int n) => '${ord[n]} misterio ${singular(s)}';
 
   List<String>? lectura(String s, int n) {
@@ -105,13 +114,18 @@ class Datos {
   }
 
   /// Reflexión del misterio: solo la del autor elegido. Si ese autor no escribió sobre el misterio, no hay.
-  ({String texto, String fuente, String autor})? reflexion(String s, int n, String autor) {
+  ({String texto, String fuente, String autor})? reflexion(
+      String s, int n, String autor) {
     final r = ref['$s-$n'];
     if (r == null) return null;
     final m = Map<String, dynamic>.from(r);
     if (!m.containsKey(autor)) return null;
     final v = Map<String, dynamic>.from(m[autor]);
-    return (texto: v['t'] as String, fuente: v['s'] as String, autor: aut[autor] ?? autor);
+    return (
+      texto: v['t'] as String,
+      fuente: v['s'] as String,
+      autor: aut[autor] ?? autor
+    );
   }
 
   static const ordenAutores = [
@@ -251,7 +265,8 @@ class _InicioState extends State<Inicio> {
         final l = v['locale']!.replaceAll('_', '-').toLowerCase();
         if (l == 'es-ar') s += 30;
         if (l == 'es-us' || l == 'es-419') s += 15;
-        if (!v['name']!.contains('network')) s += 5; // las locales no dependen de internet
+        if (!v['name']!.contains('network'))
+          s += 5; // las locales no dependen de internet
         return s;
       }
 
@@ -280,7 +295,8 @@ class _InicioState extends State<Inicio> {
     final esGuia = lado == Lado.guia;
     final v = _voz(esGuia ? vozGuia : vozGrupo);
     try {
-      if (v != null) await tts.setVoice({'name': v['name']!, 'locale': v['locale']!});
+      if (v != null)
+        await tts.setVoice({'name': v['name']!, 'locale': v['locale']!});
       // si las dos partes usan la misma voz, se distinguen apenas con el tono
       final misma = vozGuia == vozGrupo;
       await tts.setPitch(misma ? (esGuia ? 1.0 : 0.88) : 1.0);
@@ -292,15 +308,17 @@ class _InicioState extends State<Inicio> {
     }
   }
 
-  Duration _tiempo(String t) => Duration(milliseconds: math.max(2000, t.length * 60));
+  Duration _tiempo(String t) =>
+      Duration(milliseconds: math.max(2000, t.length * 60));
 
   // ------------------------------------------------ armado del rezo
   List<Paso> _pasos() {
     final x = d!;
     final p = <Paso>[];
     final tuyo = modo != Modo.escuchar;
-    String lab(Lado l) =>
-        l == Lado.guia ? (guiaHombre ? 'Guía · hombre' : 'Guía · mujer') : (tuyo ? 'Te toca a vos' : 'Todos');
+    String lab(Lado l) => l == Lado.guia
+        ? (guiaHombre ? 'Guía · hombre' : 'Guía · mujer')
+        : (tuyo ? 'Te toca a vos' : 'Todos');
     void par(List<String> o, int m, int b, bool iniciaGuia) {
       final a = iniciaGuia ? Lado.guia : Lado.grupo;
       final z = iniciaGuia ? Lado.grupo : Lado.guia;
@@ -320,12 +338,14 @@ class _InicioState extends State<Inicio> {
       final iniciaGuia = m % 2 == 1; // se alternan en cada misterio
       final it = x.misterio(serie, m);
       final tit = x.titulo(serie, m);
-      p.add(Paso('$tit: ${it[0].toLowerCase()}${it.substring(1)}.', 'Anuncio', Lado.guia, m, -1));
+      p.add(Paso('$tit: ${it[0].toLowerCase()}${it.substring(1)}.', 'Anuncio',
+          Lado.guia, m, -1));
       final l = x.lectura(serie, m);
       if (l != null) p.add(Paso(l[1], l[0], Lado.guia, m, -1));
       final r = conReflexion ? x.reflexion(serie, m, autor) : null;
       if (r != null) {
-        p.add(Paso(reflBreve ? r.texto.split('\n\n').first : r.texto, 'Reflexión · ${r.autor}', Lado.guia, m, -1));
+        p.add(Paso(reflBreve ? r.texto.split('\n\n').first : r.texto,
+            'Reflexión · ${r.autor}', Lado.guia, m, -1));
       }
       par(x.pn, m, 0, iniciaGuia);
       for (var i = 1; i <= 10; i++) {
@@ -380,7 +400,8 @@ class _InicioState extends State<Inicio> {
       _mostrar(paso);
       final silencio = paso.lado == Lado.grupo && modo == Modo.rezar;
       if (silencio) {
-        await Future.delayed(Duration(milliseconds: math.max(2500, paso.texto.length * 55)));
+        await Future.delayed(
+            Duration(milliseconds: math.max(2500, paso.texto.length * 55)));
       } else {
         await _hablar(paso.texto, paso.lado);
         await Future.delayed(const Duration(milliseconds: 300));
@@ -401,7 +422,11 @@ class _InicioState extends State<Inicio> {
     setState(() {
       rezando = false;
       actual = Paso(
-          'Rezaste los cinco misterios ${d!.nombreSerie(serie).toLowerCase()}.', 'Fin del rosario', Lado.guia, 6, -1);
+          'Rezaste los cinco misterios ${d!.nombreSerie(serie).toLowerCase()}.',
+          'Fin del rosario',
+          Lado.guia,
+          6,
+          -1);
       for (var k = desde; k <= 5; k++) {
         decenasHechas.add(k);
       }
@@ -434,7 +459,8 @@ class _InicioState extends State<Inicio> {
   Widget build(BuildContext context) {
     final x = d;
     if (x == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator(color: cBoton)));
+      return const Scaffold(
+          body: Center(child: CircularProgressIndicator(color: cBoton)));
     }
     final hoy = DateTime.now().weekday;
     return Scaffold(
@@ -446,28 +472,36 @@ class _InicioState extends State<Inicio> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
               // todo en una pantalla, sin scroll: la pintura toma el espacio que sobra
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _selectorSerie(x),
-                const SizedBox(height: 8),
-                _banner(x),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                        border: Border.all(color: cFondo2), borderRadius: BorderRadius.circular(8), color: cTarjeta),
-                    child: Center(child: Cuadro(clave: '$serie-$misterio')),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                _turno(),
-                const SizedBox(height: 6),
-                Row(children: [_decenas(), const SizedBox(width: 6), Expanded(child: _cuentas())]),
-                const SizedBox(height: 8),
-                SizedBox(height: 150, child: _recuadro()),
-                const SizedBox(height: 10),
-                _botones(),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _selectorSerie(x),
+                    const SizedBox(height: 8),
+                    _banner(x),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                            border: Border.all(color: cFondo2),
+                            borderRadius: BorderRadius.circular(8),
+                            color: cTarjeta),
+                        child: Center(child: Cuadro(clave: '$serie-$misterio')),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _turno(),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      _decenas(),
+                      const SizedBox(width: 6),
+                      Expanded(child: _cuentas())
+                    ]),
+                    const SizedBox(height: 8),
+                    SizedBox(height: 150, child: _recuadro()),
+                    const SizedBox(height: 10),
+                    _botones(),
+                  ]),
             ),
           ),
         ]),
@@ -480,15 +514,24 @@ class _InicioState extends State<Inicio> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 10),
       child: Row(children: [
-        const SizedBox(width: 34, height: 34, child: CustomPaint(painter: SolPainter())),
+        const SizedBox(
+            width: 34, height: 34, child: CustomPaint(painter: SolPainter())),
         const SizedBox(width: 10),
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Rosario criollo', style: TextStyle(fontSize: 22, color: cSuave, height: 1.1)),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Rosario criollo',
+                style: TextStyle(fontSize: 22, color: cSuave, height: 1.1)),
           ]),
         ),
-        Text('Hoy $diaHoy\n${x.nombreSerie(Datos.serieDelDia(hoy)).toLowerCase()}',
-            textAlign: TextAlign.right, style: const TextStyle(fontSize: 12, color: cSuave, height: 1.25, fontWeight: FontWeight.w500)),
+        Text(
+            'Hoy $diaHoy\n${x.nombreSerie(Datos.serieDelDia(hoy)).toLowerCase()}',
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+                fontSize: 12,
+                color: cSuave,
+                height: 1.25,
+                fontWeight: FontWeight.w500)),
         IconButton(
           tooltip: 'Ajustes',
           icon: const Icon(Icons.tune, color: cSuave),
@@ -502,12 +545,17 @@ class _InicioState extends State<Inicio> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-      decoration: BoxDecoration(color: colorSerie(serie), borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(
+          color: colorSerie(serie), borderRadius: BorderRadius.circular(8)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(x.titulo(serie, misterio),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 21, color: Colors.white, height: 1.15)),
+            style: const TextStyle(
+                fontWeight: FontWeight.w500,
+                fontSize: 21,
+                color: Colors.white,
+                height: 1.15)),
         const SizedBox(height: 3),
         Text('${x.misterio(serie, misterio)} · ${x.diasSerie(serie)}',
             maxLines: 1,
@@ -518,7 +566,10 @@ class _InicioState extends State<Inicio> {
           Text(x.cita(serie, misterio),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13, fontStyle: FontStyle.italic, color: Color(0xD9FFFFFF))),
+              style: const TextStyle(
+                  fontSize: 13,
+                  fontStyle: FontStyle.italic,
+                  color: Color(0xD9FFFFFF))),
         ],
       ]),
     );
@@ -528,8 +579,10 @@ class _InicioState extends State<Inicio> {
     final hoy = Datos.serieDelDia(DateTime.now().weekday);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration:
-          BoxDecoration(color: cTarjeta, border: Border.all(color: cFondo2), borderRadius: BorderRadius.circular(4)),
+      decoration: BoxDecoration(
+          color: cTarjeta,
+          border: Border.all(color: cFondo2),
+          borderRadius: BorderRadius.circular(4)),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: serie,
@@ -539,7 +592,9 @@ class _InicioState extends State<Inicio> {
           items: [
             for (final s in Datos.series)
               DropdownMenuItem(
-                  value: s, child: Text('${x.nombreSerie(s)} · ${x.diasSerie(s)}${s == hoy ? ' (hoy)' : ''}')),
+                  value: s,
+                  child: Text(
+                      '${x.nombreSerie(s)} · ${x.diasSerie(s)}${s == hoy ? ' (hoy)' : ''}')),
           ],
           onChanged: (v) {
             if (v == null) return;
@@ -560,58 +615,84 @@ class _InicioState extends State<Inicio> {
     final resp = misterio % 2 == 1 ? (tuyo ? 'vos' : 'el grupo') : 'la guía';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(color: cAzulClaro, borderRadius: BorderRadius.circular(8)),
-      child: Text.rich(TextSpan(style: const TextStyle(fontSize: 14, color: cAzulOscuro), children: [
-        TextSpan(text: 'En el $misterio° misterio inicia '),
-        TextSpan(text: ini, style: const TextStyle(color: cAzulOscuro, fontWeight: FontWeight.w700)),
-        const TextSpan(text: ' y responde '),
-        TextSpan(text: resp, style: const TextStyle(color: cAzulOscuro, fontWeight: FontWeight.w700)),
-        const TextSpan(text: '.'),
-      ])),
+      decoration: BoxDecoration(
+          color: cAzulClaro, borderRadius: BorderRadius.circular(8)),
+      child: Text.rich(TextSpan(
+          style: const TextStyle(fontSize: 14, color: cAzulOscuro),
+          children: [
+            TextSpan(text: 'En el $misterio° misterio inicia '),
+            TextSpan(
+                text: ini,
+                style: const TextStyle(
+                    color: cAzulOscuro, fontWeight: FontWeight.w700)),
+            const TextSpan(text: ' y responde '),
+            TextSpan(
+                text: resp,
+                style: const TextStyle(
+                    color: cAzulOscuro, fontWeight: FontWeight.w700)),
+            const TextSpan(text: '.'),
+          ])),
     );
   }
 
+  static const coloresMisterio = [
+    Color(0xFF1967D2),
+    Color(0xFF1E8E3E),
+    Color(0xFFE8710A),
+    Color(0xFF9334E6),
+    Color(0xFFD93025)
+  ];
+
   Widget _decenas() {
-    final c = colorSerie(serie);
     return Row(children: [
-      for (var i = 1; i <= 5; i++)
-        Padding(
-          padding: const EdgeInsets.only(right: 4),
-          child: Semantics(
-            button: true,
-            label: 'Rezar desde el misterio $i',
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () async {
-                if (rezando) await _detener();
-                setState(() {
-                  desde = i;
-                  misterio = i;
-                });
-              },
-              child: Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: i == misterio ? c : Colors.white,
-                  border: Border.all(width: 1.5, color: c.withValues(alpha: decenasHechas.contains(i) ? 0.5 : 1)),
-                ),
-                child: Text('$i',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                        color: i == misterio ? Colors.white : c.withValues(alpha: decenasHechas.contains(i) ? 0.5 : 1))),
-              ),
-            ),
-          ),
-        ),
+      for (var i = 1; i <= 5; i++) _numeroMisterio(i, coloresMisterio[i - 1]),
     ]);
   }
 
+  Widget _numeroMisterio(int i, Color c) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 4),
+      child: Semantics(
+        button: true,
+        label: 'Rezar desde el misterio $i',
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () async {
+            if (rezando) await _detener();
+            setState(() {
+              desde = i;
+              misterio = i;
+            });
+          },
+          child: Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: i == misterio ? c : Colors.white,
+              border: Border.all(
+                  width: 1.5,
+                  color:
+                      c.withValues(alpha: decenasHechas.contains(i) ? 0.5 : 1)),
+            ),
+            child: Text('$i',
+                style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: i == misterio
+                        ? Colors.white
+                        : c.withValues(
+                            alpha: decenasHechas.contains(i) ? 0.5 : 1))),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _cuentas() {
-    final enMisterio = actual != null && actual!.misterio >= 1 && actual!.misterio <= 5;
+    final enMisterio =
+        actual != null && actual!.misterio >= 1 && actual!.misterio <= 5;
     final c = enMisterio ? cuentaActual : -2;
     Widget cuenta(int i, double t) {
       var col = const Color(0xFFDADCE0);
@@ -626,14 +707,18 @@ class _InicioState extends State<Inicio> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: RadialGradient(
-                center: const Alignment(-0.3, -0.4), radius: 0.9, colors: [Color.lerp(col, Colors.white, .45)!, col]),
+                center: const Alignment(-0.3, -0.4),
+                radius: 0.9,
+                colors: [Color.lerp(col, Colors.white, .45)!, col]),
           ),
         ),
       );
     }
 
     return Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-      const Padding(padding: EdgeInsets.only(right: 2), child: Icon(Icons.add, size: 16, color: cSuave)),
+      const Padding(
+          padding: EdgeInsets.only(right: 2),
+          child: Icon(Icons.add, size: 16, color: cSuave)),
       cuenta(0, 14),
       for (var i = 1; i <= 10; i++) cuenta(i, 10),
       cuenta(11, 14),
@@ -642,7 +727,8 @@ class _InicioState extends State<Inicio> {
 
   Widget _recuadro() {
     final p = actual;
-    final tuyo = p != null && p.lado == Lado.grupo && modo != Modo.escuchar && rezando;
+    final tuyo =
+        p != null && p.lado == Lado.grupo && modo != Modo.escuchar && rezando;
     return GestureDetector(
       onTap: () {
         if (modo == Modo.silencio && rezando) _avanzar();
@@ -653,7 +739,9 @@ class _InicioState extends State<Inicio> {
         decoration: BoxDecoration(
           color: tuyo ? const Color(0xFFE6F4EA) : cTarjeta,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: tuyo ? const Color(0xFF1E8E3E) : cFondo2, width: tuyo ? 2 : 1),
+          border: Border.all(
+              color: tuyo ? const Color(0xFF1E8E3E) : cFondo2,
+              width: tuyo ? 2 : 1),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -666,14 +754,20 @@ class _InicioState extends State<Inicio> {
               child: Text(p?.quien ?? 'Listo para comenzar',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: cTinta)),
+                  style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: cTinta)),
             ),
           ]),
           const SizedBox(height: 6),
           Expanded(
             child: SingleChildScrollView(
-              child: Text(p?.texto ?? 'Elegí cómo rezar en Ajustes y tocá “Recemos juntos”.',
-                  style: TextStyle(fontSize: 16 * escala, height: 1.5, color: cTinta)),
+              child: Text(
+                  p?.texto ??
+                      'Elegí cómo rezar en Ajustes y tocá “Recemos juntos”.',
+                  style: TextStyle(
+                      fontSize: 16 * escala, height: 1.5, color: cTinta)),
             ),
           ),
         ]),
@@ -684,7 +778,9 @@ class _InicioState extends State<Inicio> {
   Widget _botones() {
     String etiqueta;
     if (modo == Modo.silencio) {
-      etiqueta = !rezando ? 'Recemos juntos' : (pos >= cola.length ? 'Terminar' : 'Siguiente');
+      etiqueta = !rezando
+          ? 'Recemos juntos'
+          : (pos >= cola.length ? 'Terminar' : 'Siguiente');
     } else {
       etiqueta = rezando ? 'Rezando…' : 'Recemos juntos';
     }
@@ -694,8 +790,10 @@ class _InicioState extends State<Inicio> {
           style: FilledButton.styleFrom(
               backgroundColor: cBoton,
               minimumSize: const Size.fromHeight(48),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-              textStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(4)),
+              textStyle:
+                  const TextStyle(fontWeight: FontWeight.w500, fontSize: 15)),
           onPressed: (rezando && modo != Modo.silencio) ? null : _empezar,
           child: Text(etiqueta),
         ),
@@ -706,8 +804,10 @@ class _InicioState extends State<Inicio> {
             foregroundColor: cBoton,
             minimumSize: const Size(110, 48),
             side: const BorderSide(color: cFondo2, width: 1),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-            textStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+            textStyle:
+                const TextStyle(fontWeight: FontWeight.w500, fontSize: 15)),
         onPressed: _detener,
         child: const Text('Detener'),
       ),
@@ -717,7 +817,8 @@ class _InicioState extends State<Inicio> {
   Future<void> _abrirAjustes() async {
     await _detener();
     if (!mounted) return;
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => Ajustes(estado: this)));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => Ajustes(estado: this)));
     await _guardar();
     setState(() => misterio = desde);
   }
@@ -728,9 +829,11 @@ class _InicioState extends State<Inicio> {
     try {
       await tts.stop();
       final v = _voz(nombre);
-      if (v != null) await tts.setVoice({'name': v['name']!, 'locale': v['locale']!});
+      if (v != null)
+        await tts.setVoice({'name': v['name']!, 'locale': v['locale']!});
       await tts.setPitch(1.0);
-      await tts.speak('Dios te salve, María, llena eres de gracia, el Señor es contigo.');
+      await tts.speak(
+          'Dios te salve, María, llena eres de gracia, el Señor es contigo.');
     } catch (_) {}
   }
 }
@@ -754,12 +857,17 @@ class _AjustesState extends State<Ajustes> {
   @override
   Widget build(BuildContext context) {
     final x = e.d!;
-    const h3 = TextStyle(fontSize: 12, letterSpacing: 2.2, fontWeight: FontWeight.w700, color: cBoton);
+    const h3 = TextStyle(
+        fontSize: 12,
+        letterSpacing: 2.2,
+        fontWeight: FontWeight.w700,
+        color: cBoton);
     return Scaffold(
       appBar: AppBar(
         backgroundColor: cFondo,
         foregroundColor: cTinta,
-        title: const Text('Ajustes del rezo', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text('Ajustes del rezo',
+            style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: ListView(padding: const EdgeInsets.all(18), children: [
         const Text('CÓMO REZAR', style: h3),
@@ -775,8 +883,10 @@ class _AjustesState extends State<Ajustes> {
         const SizedBox(height: 6),
         Text(
           {
-            Modo.rezar: 'La app dice la parte de la guía y deja el silencio para la tuya.',
-            Modo.silencio: 'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar.',
+            Modo.rezar:
+                'La app dice la parte de la guía y deja el silencio para la tuya.',
+            Modo.silencio:
+                'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar.',
           }[e.modo]!,
           style: const TextStyle(color: cSuave),
         ),
@@ -795,11 +905,14 @@ class _AjustesState extends State<Ajustes> {
               'El teléfono no tiene voces en castellano instaladas. Instalá el idioma español en Ajustes > Salida de texto a voz. Mientras tanto el rezo avanza con el texto.',
               style: TextStyle(color: cSuave))
         else ...[
-          _vozFila('Voz de la guía', e.vozGuia, (v) => _cambiar(() => e.vozGuia = v)),
+          _vozFila('Voz de la guía', e.vozGuia,
+              (v) => _cambiar(() => e.vozGuia = v)),
           const SizedBox(height: 8),
-          _vozFila('Voz del grupo', e.vozGrupo, (v) => _cambiar(() => e.vozGrupo = v)),
+          _vozFila('Voz del grupo', e.vozGrupo,
+              (v) => _cambiar(() => e.vozGrupo = v)),
           const SizedBox(height: 6),
-          const Text('Voces del teléfono, provisorias. En la app final las oraciones van grabadas por personas reales.',
+          const Text(
+              'Voces del teléfono, provisorias. En la app final las oraciones van grabadas por personas reales.',
               style: TextStyle(color: cSuave, fontSize: 13)),
         ],
         const SizedBox(height: 14),
@@ -816,7 +929,10 @@ class _AjustesState extends State<Ajustes> {
           DropdownButton<String>(
             value: x.autores.contains(e.autor) ? e.autor : x.autores.first,
             isExpanded: true,
-            items: [for (final a in x.autores) DropdownMenuItem(value: a, child: Text(x.aut[a]!))],
+            items: [
+              for (final a in x.autores)
+                DropdownMenuItem(value: a, child: Text(x.aut[a]!))
+            ],
             onChanged: (v) => _cambiar(() => e.autor = v ?? 'agustin'),
           ),
           const SizedBox(height: 6),
@@ -841,7 +957,8 @@ class _AjustesState extends State<Ajustes> {
           selected: {e.jaculatorias},
           onSelectionChanged: (s) => _cambiar(() => e.jaculatorias = s.first),
         ),
-        const Text('Después de cada Gloria: «Oh Jesús mío…» y «María, Madre de gracia…».',
+        const Text(
+            'Después de cada Gloria: «Oh Jesús mío…» y «María, Madre de gracia…».',
             style: TextStyle(color: cSuave, fontSize: 13)),
         const SizedBox(height: 14),
         SegmentedButton<int>(
@@ -860,7 +977,10 @@ class _AjustesState extends State<Ajustes> {
           const SizedBox(width: 10),
           DropdownButton<int>(
             value: e.desde,
-            items: [for (var i = 1; i <= 5; i++) DropdownMenuItem(value: i, child: Text('$i°'))],
+            items: [
+              for (var i = 1; i <= 5; i++)
+                DropdownMenuItem(value: i, child: Text('$i°'))
+            ],
             onChanged: (v) => _cambiar(() => e.desde = v ?? 1),
           ),
           const Text(' misterio'),
@@ -869,7 +989,8 @@ class _AjustesState extends State<Ajustes> {
           contentPadding: EdgeInsets.zero,
           activeThumbColor: cBoton,
           title: const Text('Inicio y Salve final'),
-          subtitle: const Text('Señal de la cruz, Pésame, Padrenuestro y tres Avemarías al comenzar'),
+          subtitle: const Text(
+              'Señal de la cruz, Pésame, Padrenuestro y tres Avemarías al comenzar'),
           value: e.inicioYSalve,
           onChanged: (v) => _cambiar(() => e.inicioYSalve = v),
         ),
@@ -877,7 +998,8 @@ class _AjustesState extends State<Ajustes> {
         OutlinedButton.icon(
           icon: const Icon(Icons.info_outline),
           label: const Text('Acerca de'),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => Acerca(datos: x))),
+          onPressed: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => Acerca(datos: x))),
         ),
       ]),
     );
@@ -894,12 +1016,15 @@ class _AjustesState extends State<Ajustes> {
           items: [
             for (final v in e.voces)
               DropdownMenuItem(
-                  value: v['name'], child: Text('${v['name']} · ${v['locale']}', overflow: TextOverflow.ellipsis)),
+                  value: v['name'],
+                  child: Text('${v['name']} · ${v['locale']}',
+                      overflow: TextOverflow.ellipsis)),
           ],
           onChanged: cambiar,
         ),
       ),
-      TextButton(onPressed: () => e.probarVoz(valor), child: const Text('Probar')),
+      TextButton(
+          onPressed: () => e.probarVoz(valor), child: const Text('Probar')),
     ]);
   }
 }
@@ -911,36 +1036,55 @@ class Acerca extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final nombres = {'goz': 'Gozosos', 'lum': 'Luminosos', 'dol': 'Dolorosos', 'glo': 'Gloriosos'};
+    final nombres = {
+      'goz': 'Gozosos',
+      'lum': 'Luminosos',
+      'dol': 'Dolorosos',
+      'glo': 'Gloriosos'
+    };
     return Scaffold(
-      appBar: AppBar(backgroundColor: cFondo, foregroundColor: cTinta, title: const Text('Acerca de')),
+      appBar: AppBar(
+          backgroundColor: cFondo,
+          foregroundColor: cTinta,
+          title: const Text('Acerca de')),
       body: ListView(padding: const EdgeInsets.all(18), children: [
         const Text('Rosario criollo · Recemos juntos',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 22, color: cTinta)),
+            style: TextStyle(
+                fontWeight: FontWeight.w800, fontSize: 22, color: cTinta)),
         const SizedBox(height: 8),
-        const Text('Desarrollada por Christian Manuel Berasategui, Rosario, Argentina.'),
-        const SelectableText('Contacto y sugerencias: christian.berasategui@gmail.com'),
+        const Text(
+            'Desarrollada por Christian Manuel Berasategui, Rosario, Argentina.'),
+        const SelectableText(
+            'Contacto y sugerencias: christian.berasategui@gmail.com'),
         const SizedBox(height: 12),
         const Text(
             'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons).',
             style: TextStyle(color: cSuave)),
         const SizedBox(height: 18),
         const Text('CRÉDITOS DE LAS PINTURAS',
-            style: TextStyle(fontSize: 12, letterSpacing: 2.2, fontWeight: FontWeight.w700, color: cBoton)),
+            style: TextStyle(
+                fontSize: 12,
+                letterSpacing: 2.2,
+                fontWeight: FontWeight.w700,
+                color: cBoton)),
         const SizedBox(height: 6),
         for (final s in Datos.series)
           for (var n = 1; n <= 5; n++)
             Builder(builder: (_) {
               final p = datos.pintura(s, n);
-              final det = [p[1], p[2], p[3], p[5]].where((v) => v.toString().isNotEmpty).join(' · ');
+              final det = [p[1], p[2], p[3], p[5]]
+                  .where((v) => v.toString().isNotEmpty)
+                  .join(' · ');
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
-                child: SelectableText('${nombres[s]} $n: ${p[0]}${det.isEmpty ? '' : ' · $det'}\n${p[4]}',
+                child: SelectableText(
+                    '${nombres[s]} $n: ${p[0]}${det.isEmpty ? '' : ' · $det'}\n${p[4]}',
                     style: const TextStyle(fontSize: 13, color: cTinta)),
               );
             }),
         const SizedBox(height: 12),
-        const Text('Tipografía Alegreya (SIL Open Font License).', style: TextStyle(fontSize: 12, color: cSuave)),
+        const Text('Tipografía Alegreya (SIL Open Font License).',
+            style: TextStyle(fontSize: 12, color: cSuave)),
       ]),
     );
   }
@@ -967,9 +1111,14 @@ class Cuadro extends StatelessWidget {
                   fit: BoxFit.contain,
                   child: Container(
                     padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(color: Color(0xFF7A5628), boxShadow: [
-                      BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 6)),
-                    ]),
+                    decoration: const BoxDecoration(
+                        color: Color(0xFF7A5628),
+                        boxShadow: [
+                          BoxShadow(
+                              color: Color(0x66000000),
+                              blurRadius: 14,
+                              offset: Offset(0, 6)),
+                        ]),
                     child: Container(
                       padding: const EdgeInsets.all(5),
                       color: const Color(0xFFD4A852),
@@ -997,8 +1146,10 @@ class Banda extends StatelessWidget {
     return Container(
       height: 30,
       decoration: const BoxDecoration(
-        image:
-            DecorationImage(image: AssetImage('assets/banda.png'), repeat: ImageRepeat.repeatX, fit: BoxFit.fitHeight),
+        image: DecorationImage(
+            image: AssetImage('assets/banda.png'),
+            repeat: ImageRepeat.repeatX,
+            fit: BoxFit.fitHeight),
       ),
     );
   }
@@ -1016,13 +1167,19 @@ class SolPainter extends CustomPainter {
     final p2 = Paint()..color = cRojo;
     for (var i = 0; i < 12; i++) {
       final a = i * math.pi / 6 - math.pi / 2;
-      canvas.drawCircle(Offset(cx + rr * math.cos(a), cy + rr * math.sin(a)), i % 3 == 0 ? 5 : 4, p2);
+      canvas.drawCircle(Offset(cx + rr * math.cos(a), cy + rr * math.sin(a)),
+          i % 3 == 0 ? 5 : 4, p2);
     }
     final p3 = Paint()..color = cVerde;
     canvas.drawRRect(
-        RRect.fromRectAndRadius(const Rect.fromLTWH(cx - 3, cy + rr + 6, 6, 18), const Radius.circular(2)), p3);
+        RRect.fromRectAndRadius(const Rect.fromLTWH(cx - 3, cy + rr + 6, 6, 18),
+            const Radius.circular(2)),
+        p3);
     canvas.drawRRect(
-        RRect.fromRectAndRadius(const Rect.fromLTWH(cx - 9, cy + rr + 11, 18, 5), const Radius.circular(2)), p3);
+        RRect.fromRectAndRadius(
+            const Rect.fromLTWH(cx - 9, cy + rr + 11, 18, 5),
+            const Radius.circular(2)),
+        p3);
   }
 
   @override
