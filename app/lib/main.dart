@@ -147,7 +147,7 @@ class _InicioState extends State<Inicio> {
   // ajustes
   late String serie;
   int desde = 1;
-  Modo modo = Modo.escuchar;
+  Modo modo = Modo.rezar;
   bool guiaHombre = true;
   bool inicioYSalve = true;
   bool conReflexion = true;
@@ -180,7 +180,8 @@ class _InicioState extends State<Inicio> {
       guiaHombre = p.getBool('guiaHombre') ?? true;
       inicioYSalve = p.getBool('inicioYSalve') ?? true;
       conReflexion = p.getBool('conReflexion') ?? true;
-      modo = Modo.values[p.getInt('modo') ?? 0];
+      final m = Modo.values[p.getInt('modo') ?? 1];
+      modo = m == Modo.escuchar ? Modo.rezar : m;
       vozGuia = p.getString('vozGuia');
       vozGrupo = p.getString('vozGrupo');
     });
@@ -687,7 +688,6 @@ class _AjustesState extends State<Ajustes> {
         const SizedBox(height: 8),
         SegmentedButton<Modo>(
           segments: const [
-            ButtonSegment(value: Modo.escuchar, label: Text('Escuchar')),
             ButtonSegment(value: Modo.rezar, label: Text('Rezo con la app')),
             ButtonSegment(value: Modo.silencio, label: Text('Sin audio')),
           ],
@@ -697,7 +697,6 @@ class _AjustesState extends State<Ajustes> {
         const SizedBox(height: 6),
         Text(
           {
-            Modo.escuchar: 'La app hace las dos voces: la guía y el grupo.',
             Modo.rezar: 'La app dice la parte de la guía y deja el silencio para la tuya.',
             Modo.silencio: 'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar.',
           }[e.modo]!,
@@ -819,7 +818,7 @@ class Acerca extends StatelessWidget {
         const SelectableText('Contacto y sugerencias: christian.berasategui@gmail.com'),
         const SizedBox(height: 12),
         const Text(
-            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público o con licencia libre.',
+            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons).',
             style: TextStyle(color: cSuave)),
         const SizedBox(height: 18),
         const Text('CRÉDITOS DE LAS PINTURAS',
