@@ -765,9 +765,7 @@ class _InicioState extends State<Inicio> {
   List<Paso> _pasos() {
     final x = d!;
     final p = <Paso>[];
-    String lab(Lado l) => (l == Lado.guia) == guiaHombre
-        ? (l == Lado.guia ? 'Carlfm' : 'Carlfm y vos')
-        : (l == Lado.guia ? 'Daniela' : 'Daniela y vos');
+    String lab(Lado l) => l == Lado.guia ? 'Guía' : 'Vos';
     // otraVoz: la parte de la guía la lee la voz contraria (jaculatorias)
     void par(List<String> o, int m, int b, bool iniciaGuia,
         {bool otraVoz = false}) {
@@ -1270,8 +1268,8 @@ class _InicioState extends State<Inicio> {
   }
 
   Widget _turno() {
-    final g = guiaHombre ? 'Carlfm' : 'Daniela';
-    final o = '${guiaHombre ? 'Daniela' : 'Carlfm'} con vos';
+    const g = 'la guía';
+    const o = 'vos con la segunda voz';
     final ini = misterio % 2 == 1 ? g : o;
     final resp = misterio % 2 == 1 ? o : g;
     return Container(
@@ -1599,7 +1597,7 @@ class _AjustesState extends State<Ajustes> {
             Text(
               {
                 Modo.rezar:
-                    'Daniela y Carlfm rezan a dos voces y vos rezás junto con la voz que no es la guía. En cada misterio se turnan quién empieza.',
+                    'La app reza a dos voces y vos rezás junto con la segunda voz. En cada misterio se turnan quién empieza.',
                 Modo.escuchar: '',
                 Modo.silencio:
                     'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar.',

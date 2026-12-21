@@ -706,13 +706,13 @@ const HOY=['glo','goz','dol','glo','lum','dol','goz'][dHoy];
 const st={guia:'m',modo:'rez',mist:1,serie:HOY,largo:'completa',jac:'con',esc:1,let:'sin'};
 const MIS=n=>{const S=SETS[st.serie],tit=ORD[n]+' misterio '+S.sg,it=S.it[n-1];return{t:tit,s:it,c:(S.cit||[])[n-1]||'',a:tit+': '+it.charAt(0).toLowerCase()+it.slice(1)+'.',l:LECT[st.serie+'-'+n]||(st.serie==='goz'?LECT[n]:null)}};
 const ser=$('serie');ser.innerHTML=Object.entries(SETS).map(([k,v])=>`<option value="${k}">${v.n} · ${v.d}${k===HOY?' (hoy)':''}</option>`).join('');ser.value=HOY;
-const MODOS={rez:'Daniela y Carlfm rezan a dos voces y vos rezás junto con la voz que no es la guía. En cada misterio se turnan quién empieza.',sil:'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar oración por oración.'};
+const MODOS={rez:'La app reza a dos voces y vos rezás junto con la segunda voz. En cada misterio se turnan quién empieza.',sil:'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar oración por oración.'};
 function info(){
  const S=SETS[st.serie];
  $('screen').dataset.serie=st.serie;document.body.dataset.serie=st.serie;$('screen').dataset.m=st.mist;
  $('hoyTxt').innerHTML=`Hoy ${DIA[dHoy]}<br>${SETS[HOY].n.toLowerCase()}`;
  const yo=st.modo!=='esc';
- const vg=st.guia==='m'?'Daniela':'Carlfm',vo=st.guia==='m'?'Carlfm':'Daniela',g=vg,o=vo+' con vos';
+ const g='la guía',o='vos con la segunda voz';
  const ini=st.mist%2===1?g:o;const resp=st.mist%2===1?o:g;
  $('turno').innerHTML=`En el ${st.mist}° misterio inicia <b>${ini}</b> y responde <b>${resp}</b>. En cada misterio se alternan.`;
  markD(st.mist);const M=MIS(st.mist);$('mistTit').textContent=M.t;$('cintaTxt').textContent=M.t;$('subt').textContent=M.s+' · '+S.d;$('citaTxt').textContent=M.c;
@@ -732,7 +732,7 @@ info();
 // pasos del rosario: cada paso es un texto con quién lo dice, la cuenta y el misterio
 function pasos(){
  const P=[],yo=st.modo!=='esc';
- const NOM={h:'Carlfm',m:'Daniela'},lab=x=>x==='guia'?NOM[st.guia]:NOM[st.guia==='h'?'m':'h']+' y vos';
+ const lab=x=>x==='guia'?'Guía':'Vos';
  const par=(pair,m,b,iniGuia,ot)=>{const [a,z]=iniGuia?['guia','grupo']:['grupo','guia'];P.push({t:pair[0],q:lab(a),lado:a,otra:ot&&a==='guia'?1:0,au:ot?[ot+'-0']:0,m,b});P.push({t:pair[1],q:lab(z),lado:z,otra:ot&&z==='guia'?1:0,au:ot?[ot+'-1']:0,m,b})};
  {const it=(st.int||'').trim().replace(/[.\s]+$/,'');if(it)P.push({t:'Ofrecemos este Rosario por '+it+'.',q:lab('guia'),lado:'guia',m:$('ext').checked?0:+$('desde').value,b:-1});}
  if($('ext').checked){
