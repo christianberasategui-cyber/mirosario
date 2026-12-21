@@ -852,23 +852,34 @@ class Cuadro extends StatelessWidget {
     return AspectRatio(
       aspectRatio: 400 / 470,
       child: LayoutBuilder(builder: (context, c) {
-        final w = c.maxWidth, h = c.maxHeight;
         return Stack(children: [
-          Positioned(
-            left: w * .16,
-            right: w * .16,
-            top: h * .149,
-            bottom: h * .149,
-            child: Container(
-              color: cTinta,
+          // marco fino dorado que se ajusta al formato de cada cuadro
+          Positioned.fill(
+            child: Center(
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 350),
-                child: Image.asset('assets/pinturas/$clave.jpg',
-                    key: ValueKey(clave), fit: BoxFit.contain, width: double.infinity, height: double.infinity),
+                child: FittedBox(
+                  key: ValueKey(clave),
+                  fit: BoxFit.contain,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(color: Color(0xFF7A5628), boxShadow: [
+                      BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 6)),
+                    ]),
+                    child: Container(
+                      padding: const EdgeInsets.all(5),
+                      color: const Color(0xFFD4A852),
+                      child: Container(
+                        padding: const EdgeInsets.all(2),
+                        color: const Color(0xFF966C30),
+                        child: Image.asset('assets/pinturas/$clave.jpg'),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
-          Positioned.fill(child: IgnorePointer(child: Image.asset('assets/marco.png', fit: BoxFit.fill))),
         ]);
       }),
     );
