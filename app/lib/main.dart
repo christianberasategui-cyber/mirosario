@@ -1008,7 +1008,7 @@ class _InicioState extends State<Inicio> {
   }
 
   static const textoOrigen =
-      'El origen del Rosario se remonta al nacimiento del Avemaría en el siglo IX, como oración para honrar a María, la Madre de Dios. Parece que el Rosario tuvo su origen en la orden de san Benito y se expandió por la acción de los dominicos.';
+      'El Rosario nació de la oración de los monjes, que rezaban los 150 salmos. Los laicos que no sabían latín los reemplazaban por 150 Padrenuestros y, desde el siglo XII, por 150 Avemarías: el Salterio de María. En el siglo XIV se ordenó en decenas, cada una con su Padrenuestro, y en el XV el dominico Alano de Rupe difundió los quince misterios y el nombre de Rosario. San Pío V fijó su forma en 1569, y en 2002 se sumaron los misterios luminosos.';
 
   Widget _fiestaHoy(Datos x) {
     final f = x.fiestaDe(DateTime.now());
