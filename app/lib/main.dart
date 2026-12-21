@@ -337,10 +337,12 @@ class Paso {
   final int cuenta; // -1 sin cuenta, 0 Padrenuestro, 1-10 Avemarías, 11 Gloria
   // la reflexión la lee la voz contraria a la de la guía
   final bool otraVoz;
-  // audios grabados (voces Ald y Daniela) para la reflexión y las jaculatorias
+  // audios grabados (voces Daniela y Carlfm)
   final List<String>? audio;
+  // la reflexión la lee siempre Daniela
+  final bool reflexion;
   const Paso(this.texto, this.quien, this.lado, this.misterio, this.cuenta,
-      {this.otraVoz = false, this.audio});
+      {this.otraVoz = false, this.audio, this.reflexion = false});
 }
 
 enum Modo { escuchar, rezar, silencio }
@@ -427,7 +429,7 @@ class _InicioState extends State<Inicio> {
       horaRecordatorio = TimeOfDay(
           hour: p.getInt('recHora') ?? 20, minute: p.getInt('recMin') ?? 0);
       final m = Modo.values[p.getInt('modo') ?? 1];
-      modo = m;
+      modo = m == Modo.escuchar ? Modo.rezar : m;
       vozGuia = p.getString('vozGuia');
       vozGrupo = p.getString('vozGrupo');
       avisosFiestas = p.getBool('avisosFiestas') ?? false;
@@ -758,12 +760,9 @@ class _InicioState extends State<Inicio> {
   List<Paso> _pasos() {
     final x = d!;
     final p = <Paso>[];
-    final tuyo = modo != Modo.escuchar;
-    String lab(Lado l) => modo == Modo.escuchar
-        ? ((l == Lado.guia) == guiaHombre ? 'Ald' : 'Daniela')
-        : l == Lado.guia
-            ? (guiaHombre ? 'Guía · hombre' : 'Guía · mujer')
-            : (tuyo ? 'Te toca a vos' : 'Todos');
+    String lab(Lado l) => (l == Lado.guia) == guiaHombre
+        ? (l == Lado.guia ? 'Carlfm' : 'Carlfm y vos')
+        : (l == Lado.guia ? 'Daniela' : 'Daniela y vos');
     // otraVoz: la parte de la guía la lee la voz contraria (jaculatorias)
     void par(List<String> o, int m, int b, bool iniciaGuia,
         {bool otraVoz = false}) {
@@ -803,7 +802,7 @@ class _InicioState extends State<Inicio> {
         final np = reflBreve ? 1 : r.texto.split('\n\n').length;
         p.add(Paso(reflBreve ? r.texto.split('\n\n').first : r.texto,
             'Reflexión · ${r.autor}', Lado.guia, m, -1,
-            otraVoz: true,
+            reflexion: true,
             audio: [for (var i = 0; i < np; i++) '$serie-$m-$autor-$i']));
       }
       par(x.pn, m, 0, iniciaGuia);
@@ -914,7 +913,7 @@ class _InicioState extends State<Inicio> {
     for (final paso in p) {
       if (id != corrida) return;
       _mostrar(paso);
-      final silencio = paso.lado == Lado.grupo && modo == Modo.rezar;
+      const silencio = false;
       if (silencio) {
         await Future.delayed(
             Duration(milliseconds: math.max(2500, paso.texto.length * 55)));
@@ -957,20 +956,13 @@ class _InicioState extends State<Inicio> {
   // reproduce los audios grabados con la voz contraria a la guía;
   // devuelve false si no pudo, y entonces habla la voz del teléfono
   String _genDe(Paso p) {
+    if (p.reflexion) return 'm';
     final esGuia = p.lado == Lado.guia && !p.otraVoz;
     return esGuia == guiaHombre ? 'h' : 'm';
   }
 
-  // reflexión, jaculatorias y segunda voz: Ald o Daniela, la contraria a la guía.
-  // La guía mujer es Daniela; la guía hombre sigue con la voz del teléfono.
-  List<String>? _claves(Paso p) {
-    if (p.audio != null && (p.otraVoz || p.lado == Lado.grupo)) return p.audio;
-    final esGuia = p.lado == Lado.guia && !p.otraVoz;
-    if (_genDe(p) == 'm' || !esGuia || modo == Modo.escuchar) {
-      return ['t-${fnv(p.texto.trim())}'];
-    }
-    return null;
-  }
+  // todo se escucha con Daniela y Carlfm; la reflexión, siempre Daniela
+  List<String>? _claves(Paso p) => p.audio ?? ['t-${fnv(p.texto.trim())}'];
 
   Future<bool> _tocar(String gen, List<String> claves, int id) async {
     try {
@@ -1273,9 +1265,8 @@ class _InicioState extends State<Inicio> {
   }
 
   Widget _turno() {
-    final tuyo = modo != Modo.escuchar;
-    final g = tuyo ? 'la guía' : (guiaHombre ? 'Ald' : 'Daniela');
-    final o = tuyo ? 'vos' : (guiaHombre ? 'Daniela' : 'Ald');
+    final g = guiaHombre ? 'Carlfm' : 'Daniela';
+    final o = '${guiaHombre ? 'Daniela' : 'Carlfm'} con vos';
     final ini = misterio % 2 == 1 ? g : o;
     final resp = misterio % 2 == 1 ? o : g;
     return Container(
@@ -1594,7 +1585,6 @@ class _AjustesState extends State<Ajustes> {
               segments: const [
                 ButtonSegment(
                     value: Modo.rezar, label: Text('Rezo con la app')),
-                ButtonSegment(value: Modo.escuchar, label: Text('Escuchar')),
                 ButtonSegment(value: Modo.silencio, label: Text('Sin audio')),
               ],
               selected: {e.modo},
@@ -1604,9 +1594,8 @@ class _AjustesState extends State<Ajustes> {
             Text(
               {
                 Modo.rezar:
-                    'La app dice la parte de la guía y deja el silencio para la tuya.',
-                Modo.escuchar:
-                    'Rezan Daniela y Ald a dos voces: en cada misterio se turnan quién empieza y quién responde.',
+                    'Daniela y Carlfm rezan a dos voces y vos rezás junto con la voz que no es la guía. En cada misterio se turnan quién empieza.',
+                Modo.escuchar: '',
                 Modo.silencio:
                     'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar.',
               }[e.modo]!,
@@ -1932,7 +1921,7 @@ class Acerca extends StatelessWidget {
             'Contacto y sugerencias: christian.berasategui@gmail.com'),
         const SizedBox(height: 12),
         Text(
-            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons); créditos abajo. La reflexión y las jaculatorias usan voces neuronales libres de Piper: Ald (México, datos de dominio público) y Daniela (Argentina, datos de OpenSLR 61, licencia CC BY-SA 4.0).',
+            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons); créditos abajo. La reflexión y las jaculatorias usan voces neuronales libres de Piper: Carlfm (España, datos de dominio público) y Daniela (Argentina, datos de OpenSLR 61, licencia CC BY-SA 4.0).',
             style: TextStyle(color: cSuave)),
         const SizedBox(height: 18),
         const Text('CRÉDITOS DE LAS PINTURAS',
