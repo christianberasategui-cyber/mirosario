@@ -1809,7 +1809,7 @@ class Acerca extends StatelessWidget {
             'Contacto y sugerencias: christian.berasategui@gmail.com'),
         const SizedBox(height: 12),
         Text(
-            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons); créditos y licencias de las fotos abajo.',
+            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons); créditos abajo.',
             style: TextStyle(color: cSuave)),
         const SizedBox(height: 18),
         const Text('CRÉDITOS DE LAS PINTURAS',
