@@ -306,6 +306,7 @@ class _InicioState extends State<Inicio> {
   final Set<int> decenasHechas = {};
   int cuentaActual = -2;
   bool origenAbierto = false;
+  Color get _mc => coloresMisterio[(misterio.clamp(1, 5)) - 1];
 
   @override
   void initState() {
@@ -706,8 +707,8 @@ class _InicioState extends State<Inicio> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-      decoration: BoxDecoration(
-          color: colorSerie(serie), borderRadius: BorderRadius.circular(8)),
+      decoration:
+          BoxDecoration(color: _mc, borderRadius: BorderRadius.circular(8)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(x.titulo(serie, misterio),
             maxLines: 1,
@@ -777,20 +778,24 @@ class _InicioState extends State<Inicio> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-          color: cAzulClaro, borderRadius: BorderRadius.circular(8)),
+          color: Color.lerp(Colors.white, _mc, 0.12)!,
+          borderRadius: BorderRadius.circular(8)),
       child: Text.rich(TextSpan(
-          style: const TextStyle(fontSize: 14, color: cAzulOscuro),
+          style: TextStyle(
+              fontSize: 14, color: Color.lerp(_mc, Colors.black, 0.25)),
           children: [
             TextSpan(text: 'En el $misterio° misterio inicia '),
             TextSpan(
                 text: ini,
-                style: const TextStyle(
-                    color: cAzulOscuro, fontWeight: FontWeight.w700)),
+                style: TextStyle(
+                    color: Color.lerp(_mc, Colors.black, 0.25),
+                    fontWeight: FontWeight.w700)),
             const TextSpan(text: ' y responde '),
             TextSpan(
                 text: resp,
-                style: const TextStyle(
-                    color: cAzulOscuro, fontWeight: FontWeight.w700)),
+                style: TextStyle(
+                    color: Color.lerp(_mc, Colors.black, 0.25),
+                    fontWeight: FontWeight.w700)),
             const TextSpan(text: '.'),
           ])),
     );
@@ -853,8 +858,8 @@ class _InicioState extends State<Inicio> {
     final c = enMisterio ? cuentaActual : -2;
     Widget cuenta(int i, double t) {
       var col = const Color(0xFFDADCE0);
-      if (c >= 0 && i < c) col = const Color(0xFF8AB4F8);
-      if (i == c) col = cBoton;
+      if (c >= 0 && i < c) col = Color.lerp(Colors.white, _mc, 0.45)!;
+      if (i == c) col = _mc;
       final tam = i == c ? t * 1.22 : t;
       return Padding(
         padding: const EdgeInsets.only(right: 3),
@@ -904,7 +909,7 @@ class _InicioState extends State<Inicio> {
           Row(children: [
             CircleAvatar(
                 radius: 14,
-                backgroundColor: tuyo ? const Color(0xFF1E8E3E) : cBoton,
+                backgroundColor: tuyo ? const Color(0xFF1E8E3E) : _mc,
                 child: const Icon(Icons.person, size: 18, color: Colors.white)),
             const SizedBox(width: 10),
             Expanded(
@@ -945,7 +950,7 @@ class _InicioState extends State<Inicio> {
       Expanded(
         child: FilledButton(
           style: FilledButton.styleFrom(
-              backgroundColor: cBoton,
+              backgroundColor: _mc,
               minimumSize: const Size.fromHeight(48),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(4)),
@@ -958,7 +963,7 @@ class _InicioState extends State<Inicio> {
       const SizedBox(width: 10),
       OutlinedButton(
         style: OutlinedButton.styleFrom(
-            foregroundColor: cBoton,
+            foregroundColor: _mc,
             minimumSize: const Size(110, 48),
             side: const BorderSide(color: cFondo2, width: 1),
             shape:
