@@ -788,7 +788,7 @@ class _InicioState extends State<Inicio> {
       padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
       child: Row(children: [
         const SizedBox(
-            width: 34, height: 34, child: CustomPaint(painter: SolPainter())),
+            width: 40, height: 40, child: CustomPaint(painter: SolPainter())),
         const SizedBox(width: 10),
         Expanded(
           child:
@@ -1570,16 +1570,38 @@ class Banda extends StatelessWidget {
   }
 }
 
-/// Sol de cuentas: el ícono de la app.
+/// Sol de cuentas sobre la bandera argentina: el ícono de la app.
 class SolPainter extends CustomPainter {
   const SolPainter();
   @override
   void paint(Canvas canvas, Size size) {
-    final k = size.width / 100;
+    final k = size.width / 120;
     canvas.scale(k);
-    const cx = 50.0, cy = 40.0, r = 14.0, rr = 28.0;
-    canvas.drawCircle(const Offset(cx, cy), r, Paint()..color = cOro);
-    final p2 = Paint()..color = cRojo;
+    const celeste = Color(0xFF74ACDF), oro = Color(0xFFF6B40E);
+    canvas.save();
+    canvas.clipRRect(RRect.fromRectAndRadius(
+        const Rect.fromLTWH(0, 0, 120, 120), const Radius.circular(26)));
+    canvas.drawRect(
+        const Rect.fromLTWH(0, 0, 120, 120), Paint()..color = Colors.white);
+    canvas.drawRect(
+        const Rect.fromLTWH(0, 0, 120, 40), Paint()..color = celeste);
+    canvas.drawRect(
+        const Rect.fromLTWH(0, 80, 120, 40), Paint()..color = celeste);
+    canvas.restore();
+    const cx = 50.0 + 10, cy = 50.0, r = 11.0, rr = 32.0;
+    final rayo = Paint()
+      ..color = oro
+      ..strokeWidth = 2.6;
+    for (var i = 0; i < 16; i++) {
+      final a = i * math.pi / 8;
+      final l = i.isOdd ? 17.0 : 19.0;
+      canvas.drawLine(
+          Offset(cx + (r - 1) * math.cos(a), cy + (r - 1) * math.sin(a)),
+          Offset(cx + l * math.cos(a), cy + l * math.sin(a)),
+          rayo);
+    }
+    canvas.drawCircle(const Offset(cx, cy), r, Paint()..color = oro);
+    final p2 = Paint()..color = const Color(0xFFC83E37);
     for (var i = 0; i < 12; i++) {
       final a = i * math.pi / 6 - math.pi / 2;
       canvas.drawCircle(Offset(cx + rr * math.cos(a), cy + rr * math.sin(a)),
