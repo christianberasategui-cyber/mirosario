@@ -1588,7 +1588,7 @@ class SolPainter extends CustomPainter {
     canvas.drawRect(
         const Rect.fromLTWH(0, 80, 120, 40), Paint()..color = celeste);
     canvas.restore();
-    const cx = 50.0 + 10, cy = 50.0, r = 11.0, rr = 32.0;
+    const cx = 60.0, cy = 60.0, r = 11.0, rr = 30.0;
     final rayo = Paint()
       ..color = oro
       ..strokeWidth = 2.6;
