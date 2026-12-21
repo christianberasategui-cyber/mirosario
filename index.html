@@ -526,7 +526,7 @@ Dios te salve, etc.</p></details>
     <p><b>Mi Rosario</b> · Recemos juntos</p>
     <p>Desarrollada por Christian Manuel Berasategui, Rosario, Argentina.</p>
     <p>Contacto y sugerencias: christian.berasategui@gmail.com</p>
-    <p class="nota">Oraciones tradicionales. Reflexiones de autores de dominio público. Pinturas de dominio público (Wikimedia Commons); los créditos están abajo. Las lecturas bíblicas de los veinte misterios son de la traducción de Félix Torres Amat (1825). Podés rezar con o sin reflexiones y elegir el autor; suena solo la del autor elegido. Las reflexiones son traducciones propias.</p>
+    <p class="nota">Oraciones tradicionales. Reflexiones de autores de dominio público. Pinturas de dominio público (Wikimedia Commons); los créditos están abajo. Las lecturas bíblicas de los veinte misterios son de la traducción de Félix Torres Amat (1825). Podés rezar con o sin reflexiones y elegir el autor; suena solo la del autor elegido. Las reflexiones son traducciones propias. La reflexión y las jaculatorias se escuchan con voces neuronales libres de Piper: Ald (México, datos de dominio público) y Daniela (Argentina, datos de OpenSLR 61, licencia CC BY-SA 4.0).</p>
     <details class="creditos"><summary>Créditos de las pinturas</summary><ol id="creditos"></ol></details>
   </div>
     </details>
@@ -616,7 +616,7 @@ Object.entries(AMPL).forEach(([k,v])=>{REF[k]=Object.assign(REF[k]||{},v)});
 let conRef=true;
 const AUTORES_ORDEN=['agustin','bernardo','tomas','leon13','ambrosio','gregorio','cipriano','ireneo','damasceno','leon'];
 // suena la reflexión del autor elegido; si ese autor no escribió sobre el misterio, no suena ninguna
-const elegidas=(serie,m)=>{if(!conRef)return[];const R=REF[serie+'-'+m],a=$('autor')?$('autor').value:'agustin';if(!R||!R[a])return[];return[{t:(st.largo==='breve'?R[a].t.split('\n\n')[0]:R[a].t),a:AUT[a],s:AUT[a]+', '+R[a].s+'. Traducción propia.'}]};
+const elegidas=(serie,m)=>{if(!conRef)return[];const R=REF[serie+'-'+m],a=$('autor')?$('autor').value:'agustin';if(!R||!R[a])return[];const np=st.largo==='breve'?1:R[a].t.split('\n\n').length;return[{t:(st.largo==='breve'?R[a].t.split('\n\n')[0]:R[a].t),a:AUT[a],s:AUT[a]+', '+R[a].s+'. Traducción propia.',au:Array.from({length:np},(_,i)=>serie+'-'+m+'-'+a+'-'+i)}]};
 const refDe=(serie,m)=>elegidas(serie,m)[0]||null;
 const refList=()=>{};
 if($('autor')){$('autor').innerHTML=AUTORES_ORDEN.filter(a=>AUT[a]).map(a=>`<option value="${a}">${AUT[a]}</option>`).join('');$('autor').onchange=()=>showRef()}
@@ -731,7 +731,7 @@ info();
 function pasos(){
  const P=[],yo=st.modo!=='esc';
  const lab=x=>x==='guia'?(st.guia==='h'?'Guía · hombre':'Guía · mujer'):(yo?'Te toca a vos':'Todos');
- const par=(pair,m,b,iniGuia,ot)=>{const [a,z]=iniGuia?['guia','grupo']:['grupo','guia'];P.push({t:pair[0],q:lab(a),lado:a,otra:ot&&a==='guia'?1:0,m,b});P.push({t:pair[1],q:lab(z),lado:z,otra:ot&&z==='guia'?1:0,m,b})};
+ const par=(pair,m,b,iniGuia,ot)=>{const [a,z]=iniGuia?['guia','grupo']:['grupo','guia'];P.push({t:pair[0],q:lab(a),lado:a,otra:ot&&a==='guia'?1:0,au:ot?[ot+'-0']:0,m,b});P.push({t:pair[1],q:lab(z),lado:z,otra:ot&&z==='guia'?1:0,au:ot?[ot+'-1']:0,m,b})};
  {const it=(st.int||'').trim().replace(/[.\s]+$/,'');if(it)P.push({t:'Ofrecemos este Rosario por '+it+'.',q:lab('guia'),lado:'guia',m:$('ext').checked?0:+$('desde').value,b:-1});}
  if($('ext').checked){
   par(CRUZ,0,-1,true);par(PESAME,0,-1,true);par(PN,0,0,true);
@@ -741,8 +741,8 @@ function pasos(){
   const M=MIS(m),ig=m%2===1;
   P.push({t:M.a,q:'Anuncio',lado:'guia',m,b:-1});
   if(M.l)P.push({t:M.l[1],q:M.l[0],lado:'guia',m,b:-1});
-  for(const r of elegidas(st.serie,m))P.push({t:r.t,q:'Reflexión · '+r.a,lado:'guia',otra:1,m,b:-1});
-  par(PN,m,0,ig);for(let i=1;i<=10;i++)par(AVE,m,i,ig);if(!ig)P.push({t:'Gloria',q:lab('guia'),lado:'guia',m,b:11});par(GL,m,11,ig);if(st.jac==='con')par(JAC,m,11,ig,1);
+  for(const r of elegidas(st.serie,m))P.push({t:r.t,q:'Reflexión · '+r.a,lado:'guia',otra:1,au:r.au,m,b:-1});
+  par(PN,m,0,ig);for(let i=1;i<=10;i++)par(AVE,m,i,ig);if(!ig)P.push({t:'Gloria',q:lab('guia'),lado:'guia',m,b:11});par(GL,m,11,ig);if(st.jac==='con')par(JAC,m,11,ig,'jac');
  }
  if(st.let==='con'){for(const x of LET.TRES_AVE)par(x,6,-1,true)}
  if($('ext').checked||st.let==='con')par(SALVE,6,-1,true);
@@ -796,7 +796,7 @@ cargar();if(synth)synth.onvoiceschanged=cargar;setTimeout(cargar,600);setTimeout
 let vozOk=true;
 const tiempo=p=>Math.max(2000,p.t.length*60);
 const sinVoz=()=>{if(!vozOk)return;vozOk=false;const e=$('provis');if(e){e.hidden=false;e.style.display='';e.textContent='Este navegador no reproduce la voz, así que el texto avanza solo. Con “Sin audio” avanzás a tu ritmo.'}};
-const decir=p=>new Promise(res=>{
+const decirTTS=p=>new Promise(res=>{
   const silencio=p.lado==='grupo'&&st.modo==='rez';
   if(!synth||silencio||!vozOk){setTimeout(res,silencio?Math.max(2500,p.t.length*55):tiempo(p));return}
   let empezo=false,listo=false,t1=0,t2=0;
@@ -815,12 +815,22 @@ const decir=p=>new Promise(res=>{
   try{synth.resume();synth.speak(u)}catch(e){sinVoz();setTimeout(fin,tiempo(p))}
 });
 
+// reflexión y jaculatorias: audios grabados con voces neuronales libres (Ald y Daniela), la contraria a la guía
+let audioActual=null;
+const tocar=p=>new Promise((res,rej)=>{
+  const gen=st.guia==='h'?'m':'h',claves=p.au.slice();let i=0;
+  const sig=()=>{if(i>=claves.length){audioActual=null;setTimeout(res,350);return}
+    const a=new Audio('voz/'+gen+'/'+claves[i++]+'.mp3');audioActual=a;a.playbackRate=st.vel||1;
+    a.onended=sig;a.onerror=()=>{audioActual=null;rej()};
+    a.play().catch(()=>{audioActual=null;rej()})};
+  sig()});
+const decir=p=>(p.au&&p.au.length&&st.modo!=='sil'&&(p.otra||(p.lado==='grupo'&&st.modo!=='rez')))?tocar(p).catch(()=>decirTTS(p)):decirTTS(p);
 function probar(gen){if(!synth)return;cargar();synth.cancel();const u=new SpeechSynthesisUtterance(gen==='h'?'Dios te salve, María, llena eres de gracia, el Señor es contigo.':'Santa María, Madre de Dios, ruega por nosotros, pecadores.');u.voice=pick(gen)||null;u.lang=(u.voice&&u.voice.lang)||'es-AR';u.rate=0.95;synth.speak(u)}
 if($('vozH'))$('vozH').onchange=e=>{elegida.h=e.target.value};if($('vozM'))$('vozM').onchange=e=>{elegida.m=e.target.value};
 if($('prob'))$('probH').onclick=()=>probar('h');if($('prob'))$('probM').onclick=()=>probar('m');
 
 let run=0,cola=[],pos=0;
-function detener(){run++;running=false;if(synth)try{synth.cancel()}catch(e){};rezo.classList.remove('tuyo');mark(-1);$('go').textContent='Recemos juntos';st.mist=+$('desde').value;info()}
+function detener(){run++;running=false;if(synth)try{synth.cancel()}catch(e){};if(audioActual){try{audioActual.pause()}catch(e){}audioActual=null};rezo.classList.remove('tuyo');mark(-1);$('go').textContent='Recemos juntos';st.mist=+$('desde').value;info()}
 function avanzar(){if(pos>=cola.length){fin();return}mostrar(cola[pos++]);$('go').textContent=pos>=cola.length?'Terminar':'Siguiente'}
 $('go').onclick=async()=>{
   if(st.modo==='sil'){

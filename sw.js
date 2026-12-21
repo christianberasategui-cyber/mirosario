@@ -1,6 +1,6 @@
 // Mi Rosario: guarda la web para rezar sin internet.
 // Primero intenta la red (para recibir cambios) y si no hay conexión usa lo guardado.
-const CACHE = 'mi-rosario-v23';
+const CACHE = 'mi-rosario-v24';
 const BASE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png',
   'pinturas/dol-1.jpg', 'pinturas/dol-2.jpg', 'pinturas/dol-3.jpg', 'pinturas/dol-4.jpg', 'pinturas/dol-5.jpg', 'pinturas/glo-1.jpg', 'pinturas/glo-2.jpg', 'pinturas/glo-3.jpg', 'pinturas/glo-4.jpg', 'pinturas/glo-5.jpg', 'pinturas/goz-1.jpg', 'pinturas/goz-2.jpg', 'pinturas/goz-3.jpg', 'pinturas/goz-4.jpg', 'pinturas/goz-5.jpg', 'pinturas/lum-1.jpg', 'pinturas/lum-2.jpg', 'pinturas/lum-3.jpg', 'pinturas/lum-4.jpg', 'pinturas/lum-5.jpg'];
 self.addEventListener('install', e => {
@@ -16,6 +16,8 @@ self.addEventListener('fetch', e => {
   const propio = u.origin === location.origin;
   const fuente = u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
   if (!propio && !fuente) return;
+  // los audios de las voces se piden a la red y no se guardan (son muchos)
+  if (propio && u.pathname.includes('/voz/')) return;
   e.respondWith(
     fetch(r).then(res => {
       if (res && (res.ok || res.type === 'opaque')) {
