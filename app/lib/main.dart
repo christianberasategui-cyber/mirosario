@@ -197,6 +197,7 @@ class Datos {
   final List<String> pn, ave, gl, cruz, pesame, salve, ord, dia;
   final Map<String, dynamic> lect, ref, pint;
   final Map<String, String> nota;
+  final Map<String, String> santoral;
   final List<List<dynamic>> fiestas;
   final Map<String, String> aut;
 
@@ -215,10 +216,17 @@ class Datos {
         pint = Map<String, dynamic>.from(j['PINT']),
         aut = Map<String, String>.from(j['AUT']),
         nota = Map<String, String>.from(j['NOTA'] ?? const {}),
+        santoral = Map<String, String>.from(j['SANTORAL'] ?? const {}),
         fiestas = [
           for (final f in (j['FIESTAS'] as List? ?? const []))
             List<dynamic>.from(f)
         ];
+
+  /// Santo o fiesta de ese día en el santoral.
+  String santoDe(DateTime t) =>
+      santoral[
+          '${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}'] ??
+      '';
 
   /// Fiesta mariana de ese día, o null.
   String? fiestaDe(DateTime t) {
@@ -1685,6 +1693,31 @@ class _AjustesState extends State<Ajustes> {
                   child: const Text('Borrar registro'),
                 ),
               ),
+            const SizedBox(height: 18),
+            Text('SANTORAL', style: h3),
+            const SizedBox(height: 6),
+            Builder(builder: (_) {
+              final hoy = DateTime.now();
+              final man = DateTime(hoy.year, hoy.month, hoy.day + 1);
+              return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text.rich(
+                        TextSpan(children: [
+                          TextSpan(
+                              text:
+                                  'Hoy, ${_InicioState.fechaLarga(hoy.month, hoy.day)}: ',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w600)),
+                          TextSpan(text: x.santoDe(hoy)),
+                        ]),
+                        style: TextStyle(fontSize: 15, color: cTinta)),
+                    const SizedBox(height: 4),
+                    Text(
+                        'Mañana, ${_InicioState.fechaLarga(man.month, man.day)}: ${x.santoDe(man)}.',
+                        style: TextStyle(fontSize: 13, color: cSuave)),
+                  ]);
+            }),
             const SizedBox(height: 18),
             Text('MISTERIOS', style: h3),
             Row(children: [
