@@ -308,17 +308,12 @@ class Datos {
     );
   }
 
+  /// Solo los autores con reflexión en los veinte misterios.
   static const ordenAutores = [
     'agustin',
     'bernardo',
     'tomas',
-    'leon13',
-    'ambrosio',
-    'gregorio',
-    'cipriano',
-    'ireneo',
-    'damasceno',
-    'leon'
+    'leon13'
   ];
   List<String> get autores => [
         for (final a in ordenAutores)
@@ -415,6 +410,8 @@ class _InicioState extends State<Inicio> {
     setState(() {
       d = Datos(j);
       autor = p.getString('autor') ?? 'agustin';
+      // si quedó guardado un autor que ya no se ofrece, vuelve a san Agustín
+      if (!Datos.ordenAutores.contains(autor)) autor = 'agustin';
       guiaHombre = false; // siempre arranca con guía mujer (Daniela)
       inicioYSalve = p.getBool('inicioYSalve') ?? true;
       conReflexion = p.getBool('conReflexion') ?? true;
@@ -1674,7 +1671,7 @@ class _AjustesState extends State<Ajustes> {
                     _cambiar(() => e.reflBreve = s.first),
               ),
               Text(
-                  'Suena solo la reflexión del autor elegido. Si no escribió sobre un misterio, ese misterio va sin reflexión.',
+                  'Suena solo la reflexión del autor elegido.',
                   style: TextStyle(color: cSuave, fontSize: 13)),
             ],
             const SizedBox(height: 14),
