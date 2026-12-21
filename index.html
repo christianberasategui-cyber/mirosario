@@ -265,6 +265,9 @@ body::before,body::after{display:none!important}
 .screen .decenas span.on{background:var(--sc,#1967d2)!important;border-color:var(--sc,#1967d2)!important;color:#fff!important}
 .screen .decenas span.ok{opacity:.55}
 .screen .cuentas i.on,.screen .cuentas b.on{background:var(--sc,#1967d2)!important;border-color:var(--sc,#1967d2)!important}
+.screen .decenas span:nth-of-type(1){--mc:#1967d2}.screen .decenas span:nth-of-type(2){--mc:#1e8e3e}.screen .decenas span:nth-of-type(3){--mc:#e8710a}.screen .decenas span:nth-of-type(4){--mc:#9334e6}.screen .decenas span:nth-of-type(5){--mc:#d93025}
+.screen .decenas span{border-color:var(--mc)!important;color:var(--mc)!important}
+.screen .decenas span.on{background:var(--mc)!important;border-color:var(--mc)!important;color:#fff!important}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#1967d2"><meta name="apple-mobile-web-app-title" content="Rosario"></head>
 <body>
@@ -645,7 +648,6 @@ $('go').onclick=async()=>{
 };
 rezo.onclick=()=>{if(st.modo==='sil'&&running)avanzar()};
 $('stop').onclick=()=>{detener();$('quien').textContent='Detenido';$('txt').textContent='Tocá “Recemos juntos” para empezar de nuevo.'};
-}
 
 // compartir: usa el menú del celular; si no hay, copia el enlace
 (function(){const URL_WEB='https://christianberasategui-cyber.github.io/rosariocriollo/';const b=document.getElementById('compartir'),n=document.getElementById('compNota');if(!b)return;
@@ -668,6 +670,7 @@ const JAC=['Oh Jesús mío, perdona nuestros pecados, líbranos del fuego del in
  if($('tN')){$('tN').onclick=()=>setEsc(0);$('tG').onclick=()=>setEsc(1);$('tM').onclick=()=>setEsc(2)}
  setLargo(le('largo','completa'));setJac(le('jac','con'));setEsc(+le('esc','0')||0);
 })();
+}
 </script>
 </body>
 </html>
