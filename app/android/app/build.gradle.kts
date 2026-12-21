@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "ar.rosariocriollo.rosario_criollo"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
