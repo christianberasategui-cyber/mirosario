@@ -14,14 +14,24 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // ---------------------------------------------------------------- colores
-const cFondo = Color(0xFFF4F1EA);
-const cFondo2 = Color(0xFFE6D5B8);
-const cTinta = Color(0xFF4A3525);
-const cSuave = Color(0xFF7A5643);
-const cTarjeta = Color(0xFFFBF9F4);
-const cRojo = Color(0xFFC83E37);
-const cOro = Color(0xFFD98A1C);
-const cBoton = Color(0xFFA45A3D);
+// estilo Google Classroom
+const cFondo = Color(0xFFFFFFFF);
+const cFondo2 = Color(0xFFDADCE0); // bordes
+const cTinta = Color(0xFF3C4043);
+const cSuave = Color(0xFF5F6368);
+const cTarjeta = Color(0xFFFFFFFF);
+const cRojo = Color(0xFF1967D2); // acento (azul)
+const cOro = Color(0xFF1967D2);
+const cBoton = Color(0xFF1967D2);
+const cAzulClaro = Color(0xFFE8F0FE);
+const cAzulOscuro = Color(0xFF174EA6);
+Color colorSerie(String s) => const {
+      'goz': Color(0xFF1967D2),
+      'lum': Color(0xFFE8710A),
+      'dol': Color(0xFF9334E6),
+      'glo': Color(0xFF129EAF),
+    }[s] ??
+    const Color(0xFF1967D2);
 const cMarco = Color(0xFFC97A4A);
 const cVerde = Color(0xFF2E6F65);
 
@@ -42,7 +52,6 @@ class RosarioApp extends StatelessWidget {
         useMaterial3: true,
         scaffoldBackgroundColor: cFondo,
         colorScheme: ColorScheme.fromSeed(seedColor: cBoton, surface: cFondo),
-        fontFamily: 'AlegreyaSans',
       ),
       home: const Inicio(),
     );
@@ -413,7 +422,7 @@ class _InicioState extends State<Inicio> {
       body: SafeArea(
         child: Column(children: [
           _encabezado(x, hoy),
-          const Banda(),
+          const Divider(height: 1, thickness: 1, color: cFondo2),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
@@ -421,16 +430,17 @@ class _InicioState extends State<Inicio> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 _selectorSerie(x),
                 const SizedBox(height: 8),
-                Expanded(child: Center(child: Cuadro(clave: '$serie-$misterio'))),
+                _banner(x),
                 const SizedBox(height: 8),
-                Text(x.titulo(serie, misterio),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontFamily: 'Alegreya', fontWeight: FontWeight.w800, fontSize: 23, color: cTinta, height: 1.1)),
-                Text('${x.misterio(serie, misterio)} · ${x.diasSerie(serie)}',
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: cSuave)),
-                const SizedBox(height: 6),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                        border: Border.all(color: cFondo2), borderRadius: BorderRadius.circular(8), color: cTarjeta),
+                    child: Center(child: Cuadro(clave: '$serie-$misterio')),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 _turno(),
                 const SizedBox(height: 6),
                 Row(children: [_decenas(), const SizedBox(width: 6), Expanded(child: _cuentas())]),
@@ -441,7 +451,6 @@ class _InicioState extends State<Inicio> {
               ]),
             ),
           ),
-          const Banda(),
         ]),
       ),
     );
@@ -456,19 +465,35 @@ class _InicioState extends State<Inicio> {
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Image.asset('assets/titulo.png', height: 28, fit: BoxFit.contain, alignment: Alignment.centerLeft),
-            const SizedBox(height: 3),
-            Text('RECEMOS JUNTOS',
-                style: TextStyle(fontSize: 11, letterSpacing: 2.4, color: cTinta.withValues(alpha: 0.75))),
+            const Text('Rosario criollo', style: TextStyle(fontSize: 22, color: cSuave, height: 1.1)),
           ]),
         ),
         Text('Hoy $diaHoy\n${x.nombreSerie(Datos.serieDelDia(hoy)).toLowerCase()}',
-            textAlign: TextAlign.right, style: const TextStyle(fontSize: 12, color: cTinta, height: 1.25)),
+            textAlign: TextAlign.right, style: const TextStyle(fontSize: 12, color: cSuave, height: 1.25, fontWeight: FontWeight.w500)),
         IconButton(
           tooltip: 'Ajustes',
-          icon: const Icon(Icons.tune, color: cTinta),
+          icon: const Icon(Icons.tune, color: cSuave),
           onPressed: _abrirAjustes,
         ),
+      ]),
+    );
+  }
+
+  Widget _banner(Datos x) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+      decoration: BoxDecoration(color: colorSerie(serie), borderRadius: BorderRadius.circular(8)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(x.titulo(serie, misterio),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 21, color: Colors.white, height: 1.15)),
+        const SizedBox(height: 3),
+        Text('${x.misterio(serie, misterio)} · ${x.diasSerie(serie)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14, color: Color(0xEBFFFFFF))),
       ]),
     );
   }
@@ -478,13 +503,13 @@ class _InicioState extends State<Inicio> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration:
-          BoxDecoration(color: cTarjeta, border: Border.all(color: cFondo2), borderRadius: BorderRadius.circular(12)),
+          BoxDecoration(color: cTarjeta, border: Border.all(color: cFondo2), borderRadius: BorderRadius.circular(4)),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: serie,
           isExpanded: true,
           isDense: true,
-          style: const TextStyle(fontFamily: 'AlegreyaSans', fontSize: 15, color: cTinta),
+          style: const TextStyle(fontSize: 15, color: cTinta),
           items: [
             for (final s in Datos.series)
               DropdownMenuItem(
@@ -509,12 +534,12 @@ class _InicioState extends State<Inicio> {
     final resp = misterio % 2 == 1 ? (tuyo ? 'vos' : 'el grupo') : 'la guía';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(color: cFondo2, borderRadius: BorderRadius.circular(10)),
-      child: Text.rich(TextSpan(style: const TextStyle(fontSize: 14, color: cSuave), children: [
+      decoration: BoxDecoration(color: cAzulClaro, borderRadius: BorderRadius.circular(8)),
+      child: Text.rich(TextSpan(style: const TextStyle(fontSize: 14, color: cAzulOscuro), children: [
         TextSpan(text: 'En el $misterio° misterio inicia '),
-        TextSpan(text: ini, style: const TextStyle(color: cRojo, fontWeight: FontWeight.w700)),
+        TextSpan(text: ini, style: const TextStyle(color: cAzulOscuro, fontWeight: FontWeight.w700)),
         const TextSpan(text: ' y responde '),
-        TextSpan(text: resp, style: const TextStyle(color: cRojo, fontWeight: FontWeight.w700)),
+        TextSpan(text: resp, style: const TextStyle(color: cAzulOscuro, fontWeight: FontWeight.w700)),
         const TextSpan(text: '.'),
       ])),
     );
@@ -531,13 +556,15 @@ class _InicioState extends State<Inicio> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: (rezando && i == misterio) ? cOro : null,
+              color: (rezando && i == misterio) ? cBoton : null,
               border: Border.all(
                   width: 1.5, color: decenasHechas.contains(i) ? cRojo : ((rezando && i == misterio) ? cOro : cFondo2)),
             ),
             child: Text('$i',
                 style: TextStyle(
-                    fontWeight: FontWeight.w700, fontSize: 13, color: decenasHechas.contains(i) ? cRojo : cTinta)),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: (rezando && i == misterio) ? Colors.white : (decenasHechas.contains(i) ? cBoton : cTinta))),
           ),
         ),
     ]);
@@ -547,9 +574,9 @@ class _InicioState extends State<Inicio> {
     final enMisterio = actual != null && actual!.misterio >= 1 && actual!.misterio <= 5;
     final c = enMisterio ? cuentaActual : -2;
     Widget cuenta(int i, double t) {
-      var col = cBoton;
-      if (c >= 0 && i < c) col = cRojo;
-      if (i == c) col = cOro;
+      var col = const Color(0xFFDADCE0);
+      if (c >= 0 && i < c) col = const Color(0xFF8AB4F8);
+      if (i == c) col = cBoton;
       final tam = i == c ? t * 1.22 : t;
       return Padding(
         padding: const EdgeInsets.only(right: 3),
@@ -566,7 +593,7 @@ class _InicioState extends State<Inicio> {
     }
 
     return Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-      const Padding(padding: EdgeInsets.only(right: 2), child: Icon(Icons.add, size: 16, color: cBoton)),
+      const Padding(padding: EdgeInsets.only(right: 2), child: Icon(Icons.add, size: 16, color: cSuave)),
       cuenta(0, 14),
       for (var i = 1; i <= 10; i++) cuenta(i, 10),
       cuenta(11, 14),
@@ -584,18 +611,29 @@ class _InicioState extends State<Inicio> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
         decoration: BoxDecoration(
-          color: cTarjeta,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: tuyo ? cOro : cFondo2, width: tuyo ? 3 : 1),
+          color: tuyo ? const Color(0xFFE6F4EA) : cTarjeta,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: tuyo ? const Color(0xFF1E8E3E) : cFondo2, width: tuyo ? 2 : 1),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text((p?.quien ?? 'Listo para comenzar').toUpperCase(),
-              style: const TextStyle(fontSize: 11.5, letterSpacing: 2.2, fontWeight: FontWeight.w700, color: cRojo)),
+          Row(children: [
+            CircleAvatar(
+                radius: 14,
+                backgroundColor: tuyo ? const Color(0xFF1E8E3E) : cBoton,
+                child: const Icon(Icons.person, size: 18, color: Colors.white)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(p?.quien ?? 'Listo para comenzar',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: cTinta)),
+            ),
+          ]),
           const SizedBox(height: 6),
           Expanded(
             child: SingleChildScrollView(
               child: Text(p?.texto ?? 'Elegí cómo rezar en Ajustes y tocá “Recemos juntos”.',
-                  style: const TextStyle(fontFamily: 'Alegreya', fontSize: 17.5, height: 1.42, color: cTinta)),
+                  style: const TextStyle(fontSize: 16, height: 1.5, color: cTinta)),
             ),
           ),
         ]),
@@ -616,8 +654,8 @@ class _InicioState extends State<Inicio> {
           style: FilledButton.styleFrom(
               backgroundColor: cBoton,
               minimumSize: const Size.fromHeight(48),
-              shape: const BeveledRectangleBorder(),
-              textStyle: const TextStyle(fontFamily: 'AlegreyaSans', fontWeight: FontWeight.w700, fontSize: 17)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+              textStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15)),
           onPressed: (rezando && modo != Modo.silencio) ? null : _empezar,
           child: Text(etiqueta),
         ),
@@ -625,11 +663,11 @@ class _InicioState extends State<Inicio> {
       const SizedBox(width: 10),
       OutlinedButton(
         style: OutlinedButton.styleFrom(
-            foregroundColor: cTinta,
+            foregroundColor: cBoton,
             minimumSize: const Size(110, 48),
-            side: const BorderSide(color: cFondo2, width: 1.5),
-            shape: const BeveledRectangleBorder(),
-            textStyle: const TextStyle(fontFamily: 'AlegreyaSans', fontWeight: FontWeight.w700, fontSize: 17)),
+            side: const BorderSide(color: cFondo2, width: 1),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+            textStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15)),
         onPressed: _detener,
         child: const Text('Detener'),
       ),
@@ -681,7 +719,7 @@ class _AjustesState extends State<Ajustes> {
       appBar: AppBar(
         backgroundColor: cFondo,
         foregroundColor: cTinta,
-        title: const Text('Ajustes del rezo', style: TextStyle(fontFamily: 'Alegreya', fontWeight: FontWeight.w800)),
+        title: const Text('Ajustes del rezo', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: ListView(padding: const EdgeInsets.all(18), children: [
         const Text('CÓMO REZAR', style: h3),
@@ -702,9 +740,7 @@ class _AjustesState extends State<Ajustes> {
           }[e.modo]!,
           style: const TextStyle(color: cSuave),
         ),
-        const SizedBox(height: 18),
-        const Text('VOZ GUÍA', style: h3),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
         SegmentedButton<bool>(
           segments: const [
             ButtonSegment(value: true, label: Text('Guía hombre')),
@@ -724,6 +760,27 @@ class _AjustesState extends State<Ajustes> {
           _vozFila('Voz del grupo', e.vozGrupo, (v) => _cambiar(() => e.vozGrupo = v)),
           const SizedBox(height: 6),
           const Text('Voces del teléfono, provisorias. En la app final las oraciones van grabadas por personas reales.',
+              style: TextStyle(color: cSuave, fontSize: 13)),
+        ],
+        const SizedBox(height: 14),
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: true, label: Text('Con reflexiones')),
+            ButtonSegment(value: false, label: Text('Sin reflexiones')),
+          ],
+          selected: {e.conReflexion},
+          onSelectionChanged: (s) => _cambiar(() => e.conReflexion = s.first),
+        ),
+        if (e.conReflexion) ...[
+          const SizedBox(height: 8),
+          DropdownButton<String>(
+            value: x.autores.contains(e.autor) ? e.autor : x.autores.first,
+            isExpanded: true,
+            items: [for (final a in x.autores) DropdownMenuItem(value: a, child: Text(x.aut[a]!))],
+            onChanged: (v) => _cambiar(() => e.autor = v ?? 'agustin'),
+          ),
+          const Text(
+              'Suena solo la reflexión del autor elegido. Si no escribió sobre un misterio, ese misterio va sin reflexión.',
               style: TextStyle(color: cSuave, fontSize: 13)),
         ],
         const SizedBox(height: 18),
@@ -746,29 +803,6 @@ class _AjustesState extends State<Ajustes> {
           value: e.inicioYSalve,
           onChanged: (v) => _cambiar(() => e.inicioYSalve = v),
         ),
-        const SizedBox(height: 12),
-        const Text('REFLEXIONES', style: h3),
-        const SizedBox(height: 8),
-        SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: true, label: Text('Con reflexiones')),
-            ButtonSegment(value: false, label: Text('Sin reflexiones')),
-          ],
-          selected: {e.conReflexion},
-          onSelectionChanged: (s) => _cambiar(() => e.conReflexion = s.first),
-        ),
-        if (e.conReflexion) ...[
-          const SizedBox(height: 8),
-          DropdownButton<String>(
-            value: x.autores.contains(e.autor) ? e.autor : x.autores.first,
-            isExpanded: true,
-            items: [for (final a in x.autores) DropdownMenuItem(value: a, child: Text(x.aut[a]!))],
-            onChanged: (v) => _cambiar(() => e.autor = v ?? 'agustin'),
-          ),
-          const Text(
-              'Suena solo la reflexión del autor elegido. Si no escribió sobre un misterio, ese misterio va sin reflexión.',
-              style: TextStyle(color: cSuave, fontSize: 13)),
-        ],
         const SizedBox(height: 24),
         OutlinedButton.icon(
           icon: const Icon(Icons.info_outline),
@@ -812,7 +846,7 @@ class Acerca extends StatelessWidget {
       appBar: AppBar(backgroundColor: cFondo, foregroundColor: cTinta, title: const Text('Acerca de')),
       body: ListView(padding: const EdgeInsets.all(18), children: [
         const Text('Rosario criollo · Recemos juntos',
-            style: TextStyle(fontFamily: 'Alegreya', fontWeight: FontWeight.w800, fontSize: 22, color: cTinta)),
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 22, color: cTinta)),
         const SizedBox(height: 8),
         const Text('Desarrollada por Christian Manuel Berasategui, Rosario, Argentina.'),
         const SelectableText('Contacto y sugerencias: christian.berasategui@gmail.com'),
