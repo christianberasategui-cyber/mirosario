@@ -1,6 +1,6 @@
 // Rosario criollo: guarda la web para rezar sin internet.
 // Primero intenta la red (para recibir cambios) y si no hay conexión usa lo guardado.
-const CACHE = 'rosario-criollo-v1';
+const CACHE = 'rosario-criollo-v2';
 const BASE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));
