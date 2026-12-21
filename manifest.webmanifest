@@ -9,18 +9,18 @@
   "lang": "es-AR",
   "icons": [
     {
-      "src": "mr-logo-192.png",
+      "src": "mr-blanco-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "mr-logo-512.png",
+      "src": "mr-blanco-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "mr-logo-512-maskable.png",
+      "src": "mr-blanco-512-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
