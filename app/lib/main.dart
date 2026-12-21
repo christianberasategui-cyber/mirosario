@@ -47,6 +47,114 @@ const jaculatoriasTexto = [
   'María, Madre de gracia, Madre de piedad y misericordia, defiéndenos de nuestros enemigos y ampáranos ahora y en la hora de nuestra muerte. Amén.',
 ];
 
+/// Letanías y oraciones finales (opcionales), en el orden de la página que eligió el autor.
+const tresAve = [
+  [
+    "Dios te salve, María, Hija de Dios Padre, llena eres de gracia, el Señor es contigo; bendita tú eres entre todas las mujeres, y bendito es el fruto de tu vientre, Jesús.",
+    "Santa María, Madre de Dios, ruega por nosotros, pecadores, ahora y en la hora de nuestra muerte. Amén."
+  ],
+  [
+    "Dios te salve, María, Madre de Dios Hijo, llena eres de gracia, el Señor es contigo; bendita tú eres entre todas las mujeres, y bendito es el fruto de tu vientre, Jesús.",
+    "Santa María, Madre de Dios, ruega por nosotros, pecadores, ahora y en la hora de nuestra muerte. Amén."
+  ],
+  [
+    "Dios te salve, María, Esposa de Dios Espíritu Santo, llena eres de gracia, el Señor es contigo; bendita tú eres entre todas las mujeres, y bendito es el fruto de tu vientre, Jesús.",
+    "Santa María, Madre de Dios, ruega por nosotros, pecadores, ahora y en la hora de nuestra muerte. Amén."
+  ]
+];
+const bajoTuAmparo = [
+  "Bajo tu amparo nos acogemos, santa Madre de Dios; no desprecies las súplicas que te dirigimos en nuestras necesidades;",
+  "antes bien, líbranos siempre de todos los peligros, ¡oh Virgen gloriosa y bendita!"
+];
+const letaniasTexto = [
+  ["Señor, ten piedad.", "Señor, ten piedad."],
+  ["Cristo, ten piedad.", "Cristo, ten piedad."],
+  ["Señor, ten piedad.", "Señor, ten piedad."],
+  ["Cristo, óyenos.", "Cristo, óyenos."],
+  ["Cristo, escúchanos.", "Cristo, escúchanos."],
+  ["Dios, Padre celestial,", "ten misericordia de nosotros."],
+  ["Dios Hijo, Redentor del mundo,", "ten misericordia de nosotros."],
+  ["Dios Espíritu Santo,", "ten misericordia de nosotros."],
+  ["Trinidad Santa, un solo Dios,", "ten misericordia de nosotros."],
+  ["Santa María,", "ruega por nosotros."],
+  ["Santa Madre de Dios,", "ruega por nosotros."],
+  ["Santa Virgen de las vírgenes,", "ruega por nosotros."],
+  ["Madre de Cristo,", "ruega por nosotros."],
+  ["Madre de la Iglesia,", "ruega por nosotros."],
+  ["Madre de la misericordia,", "ruega por nosotros."],
+  ["Madre de la divina gracia,", "ruega por nosotros."],
+  ["Madre de la esperanza,", "ruega por nosotros."],
+  ["Madre purísima,", "ruega por nosotros."],
+  ["Madre castísima,", "ruega por nosotros."],
+  ["Madre siempre virgen,", "ruega por nosotros."],
+  ["Madre inmaculada,", "ruega por nosotros."],
+  ["Madre amable,", "ruega por nosotros."],
+  ["Madre admirable,", "ruega por nosotros."],
+  ["Madre del buen consejo,", "ruega por nosotros."],
+  ["Madre del Creador,", "ruega por nosotros."],
+  ["Madre del Salvador,", "ruega por nosotros."],
+  ["Virgen prudentísima,", "ruega por nosotros."],
+  ["Virgen digna de veneración,", "ruega por nosotros."],
+  ["Virgen digna de alabanza,", "ruega por nosotros."],
+  ["Virgen poderosa,", "ruega por nosotros."],
+  ["Virgen clemente,", "ruega por nosotros."],
+  ["Virgen fiel,", "ruega por nosotros."],
+  ["Espejo de justicia,", "ruega por nosotros."],
+  ["Trono de la sabiduría,", "ruega por nosotros."],
+  ["Causa de nuestra alegría,", "ruega por nosotros."],
+  ["Vaso espiritual,", "ruega por nosotros."],
+  ["Vaso digno de honor,", "ruega por nosotros."],
+  ["Vaso de insigne devoción,", "ruega por nosotros."],
+  ["Rosa mística,", "ruega por nosotros."],
+  ["Torre de David,", "ruega por nosotros."],
+  ["Torre de marfil,", "ruega por nosotros."],
+  ["Casa de oro,", "ruega por nosotros."],
+  ["Arca de la alianza,", "ruega por nosotros."],
+  ["Puerta del cielo,", "ruega por nosotros."],
+  ["Estrella de la mañana,", "ruega por nosotros."],
+  ["Salud de los enfermos,", "ruega por nosotros."],
+  ["Refugio de los pecadores,", "ruega por nosotros."],
+  ["Consuelo de los migrantes,", "ruega por nosotros."],
+  ["Consoladora de los afligidos,", "ruega por nosotros."],
+  ["Auxilio de los cristianos,", "ruega por nosotros."],
+  ["Reina de los ángeles,", "ruega por nosotros."],
+  ["Reina de los patriarcas,", "ruega por nosotros."],
+  ["Reina de los profetas,", "ruega por nosotros."],
+  ["Reina de los apóstoles,", "ruega por nosotros."],
+  ["Reina de los mártires,", "ruega por nosotros."],
+  ["Reina de los confesores,", "ruega por nosotros."],
+  ["Reina de las vírgenes,", "ruega por nosotros."],
+  ["Reina de todos los santos,", "ruega por nosotros."],
+  ["Reina concebida sin pecado original,", "ruega por nosotros."],
+  ["Reina asunta a los cielos,", "ruega por nosotros."],
+  ["Reina del santísimo Rosario,", "ruega por nosotros."],
+  ["Reina de la familia,", "ruega por nosotros."],
+  ["Reina de la paz,", "ruega por nosotros."],
+  ["Cordero de Dios, que quitas el pecado del mundo,", "perdónanos, Señor."],
+  ["Cordero de Dios, que quitas el pecado del mundo,", "escúchanos, Señor."],
+  [
+    "Cordero de Dios, que quitas el pecado del mundo,",
+    "ten misericordia de nosotros."
+  ],
+  [
+    "Ruega por nosotros, santa Madre de Dios,",
+    "para que seamos dignos de alcanzar las promesas de nuestro Señor Jesucristo."
+  ]
+];
+const oremosTexto = [
+  "Oremos. Infunde, Señor, tu gracia en nuestras almas, para que, los que hemos conocido por el anuncio del ángel la encarnación de tu Hijo Jesucristo, por su pasión y su cruz seamos llevados a la gloria de la resurrección.",
+  "Por el mismo Jesucristo nuestro Señor. Amén."
+];
+const intencionesTexto = [
+  ["Por las necesidades de la Iglesia y del Estado.", "pg"],
+  ["Por el obispo de esta diócesis.", "pg"],
+  ["Por las almas del purgatorio.", "pa"]
+];
+const descansoTexto = [
+  ["Dales, Señor, el descanso eterno.", "Y brille para ellas la luz perpetua."],
+  ["Descansen en paz.", "Amén."]
+];
+
 class RosarioApp extends StatelessWidget {
   const RosarioApp({super.key});
 
@@ -182,6 +290,7 @@ class _InicioState extends State<Inicio> {
   bool conReflexion = true;
   bool reflBreve = false;
   bool jaculatorias = true;
+  bool letanias = false;
   int letra = 0; // 0 normal, 1 grande, 2 muy grande
   double get escala => const [1.0, 1.2, 1.4][letra];
   String autor = 'agustin';
@@ -196,6 +305,7 @@ class _InicioState extends State<Inicio> {
   Paso? actual;
   final Set<int> decenasHechas = {};
   int cuentaActual = -2;
+  bool origenAbierto = false;
 
   @override
   void initState() {
@@ -215,6 +325,7 @@ class _InicioState extends State<Inicio> {
       conReflexion = p.getBool('conReflexion') ?? true;
       reflBreve = p.getBool('reflBreve') ?? false;
       jaculatorias = p.getBool('jaculatorias') ?? true;
+      letanias = p.getBool('letanias') ?? false;
       letra = (p.getInt('letra') ?? 0).clamp(0, 2);
       final m = Modo.values[p.getInt('modo') ?? 1];
       modo = m == Modo.escuchar ? Modo.rezar : m;
@@ -232,6 +343,7 @@ class _InicioState extends State<Inicio> {
     await p.setBool('conReflexion', conReflexion);
     await p.setBool('reflBreve', reflBreve);
     await p.setBool('jaculatorias', jaculatorias);
+    await p.setBool('letanias', letanias);
     await p.setInt('letra', letra);
     await p.setInt('modo', modo.index);
     if (vozGuia != null) await p.setString('vozGuia', vozGuia!);
@@ -354,7 +466,31 @@ class _InicioState extends State<Inicio> {
       par(x.gl, m, 11, iniciaGuia);
       if (jaculatorias) par(jaculatoriasTexto, m, 11, iniciaGuia);
     }
-    if (inicioYSalve) par(x.salve, 6, -1, true);
+    if (letanias) {
+      for (final a in tresAve) {
+        par(a, 6, -1, true);
+      }
+    }
+    if (inicioYSalve || letanias) par(x.salve, 6, -1, true);
+    if (letanias) {
+      par(bajoTuAmparo, 6, -1, true);
+      for (final l in letaniasTexto) {
+        par(l, 6, -1, true);
+      }
+      par(oremosTexto, 6, -1, true);
+      for (final i in intencionesTexto) {
+        p.add(Paso(i[0], lab(Lado.guia), Lado.guia, 6, -1));
+        par(x.pn, 6, -1, true);
+        par(x.ave, 6, -1, true);
+        if (i[1] == 'pg') {
+          par(x.gl, 6, -1, true);
+        } else {
+          for (final dd in descansoTexto) {
+            par(dd, 6, -1, true);
+          }
+        }
+      }
+    }
     return p;
   }
 
@@ -467,6 +603,7 @@ class _InicioState extends State<Inicio> {
       body: SafeArea(
         child: Column(children: [
           _encabezado(x, hoy),
+          _origen(),
           const Divider(height: 1, thickness: 1, color: cFondo2),
           Expanded(
             child: Padding(
@@ -505,6 +642,23 @@ class _InicioState extends State<Inicio> {
             ),
           ),
         ]),
+      ),
+    );
+  }
+
+  static const textoOrigen =
+      'El origen del Rosario se remonta al nacimiento del Avemaría en el siglo IX, como oración para honrar a María, la Madre de Dios. Parece que el Rosario tuvo su origen en la orden de san Benito y se expandió por la acción de los dominicos.';
+
+  Widget _origen() {
+    return InkWell(
+      onTap: () => setState(() => origenAbierto = !origenAbierto),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Text(textoOrigen,
+            maxLines: origenAbierto ? null : 1,
+            overflow:
+                origenAbierto ? TextOverflow.visible : TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, height: 1.4, color: cSuave)),
       ),
     );
   }
@@ -959,6 +1113,18 @@ class _AjustesState extends State<Ajustes> {
         ),
         const Text(
             'Después de cada Gloria: «Oh Jesús mío…» y «María, Madre de gracia…».',
+            style: TextStyle(color: cSuave, fontSize: 13)),
+        const SizedBox(height: 14),
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: true, label: Text('Con letanías')),
+            ButtonSegment(value: false, label: Text('Sin letanías')),
+          ],
+          selected: {e.letanias},
+          onSelectionChanged: (s) => _cambiar(() => e.letanias = s.first),
+        ),
+        const Text(
+            'Tres Avemarías, Salve, Bajo tu amparo, letanías, oración final e intenciones.',
             style: TextStyle(color: cSuave, fontSize: 13)),
         const SizedBox(height: 14),
         SegmentedButton<int>(
