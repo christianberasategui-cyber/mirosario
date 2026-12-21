@@ -324,7 +324,10 @@ class Paso {
   final Lado lado;
   final int misterio; // 0 inicio, 1-5 misterios, 6 Salve
   final int cuenta; // -1 sin cuenta, 0 Padrenuestro, 1-10 Avemarías, 11 Gloria
-  const Paso(this.texto, this.quien, this.lado, this.misterio, this.cuenta);
+  // la reflexión la lee la voz contraria a la de la guía
+  final bool otraVoz;
+  const Paso(this.texto, this.quien, this.lado, this.misterio, this.cuenta,
+      {this.otraVoz = false});
 }
 
 enum Modo { escuchar, rezar, silencio }
@@ -715,8 +718,8 @@ class _InicioState extends State<Inicio> {
     return null;
   }
 
-  Future<void> _hablar(String texto, Lado lado) async {
-    final esGuia = lado == Lado.guia;
+  Future<void> _hablar(String texto, Lado lado, {bool otraVoz = false}) async {
+    final esGuia = lado == Lado.guia && !otraVoz;
     final v = _voz(esGuia ? vozGuia : vozGrupo);
     try {
       if (v != null)
@@ -774,7 +777,8 @@ class _InicioState extends State<Inicio> {
       final r = conReflexion ? x.reflexion(serie, m, autor) : null;
       if (r != null) {
         p.add(Paso(reflBreve ? r.texto.split('\n\n').first : r.texto,
-            'Reflexión · ${r.autor}', Lado.guia, m, -1));
+            'Reflexión · ${r.autor}', Lado.guia, m, -1,
+            otraVoz: true));
       }
       par(x.pn, m, 0, iniciaGuia);
       for (var i = 1; i <= 10; i++) {
@@ -887,7 +891,7 @@ class _InicioState extends State<Inicio> {
         await Future.delayed(
             Duration(milliseconds: math.max(2500, paso.texto.length * 55)));
       } else {
-        await _hablar(paso.texto, paso.lado);
+        await _hablar(paso.texto, paso.lado, otraVoz: paso.otraVoz);
         await Future.delayed(const Duration(milliseconds: 300));
       }
     }
