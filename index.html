@@ -828,9 +828,10 @@ const tocar=(gen,lista)=>new Promise((res,rej)=>{
 const fnv=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')};
 const decir=p=>{
   if(st.modo==='sil'||(p.lado==='grupo'&&st.modo==='rez'))return decirTTS(p);
-  const gen=(p.lado==='guia'&&!p.otra)?st.guia:(st.guia==='h'?'m':'h');
-  // reflexión y jaculatorias: Ald o Daniela, la contraria a la guía; el resto con voz de mujer: Daniela
-  const lista=(p.au&&p.au.length&&(p.otra||p.lado==='grupo'))?p.au:(gen==='m'?['t-'+fnv(p.t.trim())]:null);
+  const esGuia=p.lado==='guia'&&!p.otra,gen=esGuia?st.guia:(st.guia==='h'?'m':'h');
+  // reflexión, jaculatorias y segunda voz: Ald o Daniela, la contraria a la guía.
+  // La guía mujer es Daniela; la guía hombre sigue con la voz del dispositivo.
+  const lista=(p.au&&p.au.length&&(p.otra||p.lado==='grupo'))?p.au:((gen==='m'||!esGuia)?['t-'+fnv(p.t.trim())]:null);
   return lista?tocar(gen,lista).catch(()=>decirTTS(p)):decirTTS(p)};
 function probar(gen){if(!synth)return;cargar();synth.cancel();const u=new SpeechSynthesisUtterance(gen==='h'?'Dios te salve, María, llena eres de gracia, el Señor es contigo.':'Santa María, Madre de Dios, ruega por nosotros, pecadores.');u.voice=pick(gen)||null;u.lang=(u.voice&&u.voice.lang)||'es-AR';u.rate=0.95;synth.speak(u)}
 if($('vozH'))$('vozH').onchange=e=>{elegida.h=e.target.value};if($('vozM'))$('vozM').onchange=e=>{elegida.m=e.target.value};
