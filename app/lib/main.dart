@@ -364,7 +364,7 @@ class _InicioState extends State<Inicio> {
   late String serie;
   int desde = 1;
   Modo modo = Modo.rezar;
-  bool guiaHombre = true;
+  bool guiaHombre = false;
   bool inicioYSalve = true;
   bool conReflexion = true;
   bool reflBreve = false;
@@ -412,7 +412,7 @@ class _InicioState extends State<Inicio> {
     setState(() {
       d = Datos(j);
       autor = p.getString('autor') ?? 'agustin';
-      guiaHombre = p.getBool('guiaHombre') ?? true;
+      guiaHombre = false; // siempre arranca con guía mujer (Daniela)
       inicioYSalve = p.getBool('inicioYSalve') ?? true;
       conReflexion = p.getBool('conReflexion') ?? true;
       reflBreve = p.getBool('reflBreve') ?? false;

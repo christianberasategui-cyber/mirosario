@@ -445,8 +445,8 @@ html.noche .masorigen{color:#8ab4f8}
       </div>
       <p class="mini" id="modoInfo"></p>
       <div class="seg" role="group" aria-label="Voz guía" style="margin-top:10px">
-        <button id="vh" aria-pressed="true">Guía hombre</button>
-        <button id="vm" aria-pressed="false">Guía mujer</button>
+        <button id="vh" aria-pressed="false">Guía hombre</button>
+        <button id="vm" aria-pressed="true">Guía mujer</button>
       </div>
       <div class="seg" role="group" aria-label="Reflexiones" style="margin-top:10px">
         <button id="rCon" aria-pressed="true">Con reflexiones</button>
@@ -703,7 +703,7 @@ const dHoy=new Date().getDay();
 const HOY=['glo','goz','dol','glo','lum','dol','goz'][dHoy];
 
 // estado
-const st={guia:'h',modo:'rez',mist:1,serie:HOY,largo:'completa',jac:'con',esc:1,let:'sin'};
+const st={guia:'m',modo:'rez',mist:1,serie:HOY,largo:'completa',jac:'con',esc:1,let:'sin'};
 const MIS=n=>{const S=SETS[st.serie],tit=ORD[n]+' misterio '+S.sg,it=S.it[n-1];return{t:tit,s:it,c:(S.cit||[])[n-1]||'',a:tit+': '+it.charAt(0).toLowerCase()+it.slice(1)+'.',l:LECT[st.serie+'-'+n]||(st.serie==='goz'?LECT[n]:null)}};
 const ser=$('serie');ser.innerHTML=Object.entries(SETS).map(([k,v])=>`<option value="${k}">${v.n} · ${v.d}${k===HOY?' (hoy)':''}</option>`).join('');ser.value=HOY;
 const MODOS={rez:'La app dice la parte de la guía y deja el silencio para la tuya.',esc:'Rezan Daniela y Ald a dos voces: en cada misterio se turnan quién empieza y quién responde.',sil:'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar oración por oración.'};
@@ -819,10 +819,13 @@ const decirTTS=p=>new Promise(res=>{
 
 // reflexión y jaculatorias: audios grabados con voces neuronales libres (Ald y Daniela), la contraria a la guía
 let audioActual=null;
+// un solo reproductor, habilitado con el toque en "Recemos juntos" (los celulares bloquean el audio que no nace de un toque)
+const AUD=new Audio();AUD.preload='auto';
+const habilitarAudio=()=>{try{AUD.onended=null;AUD.onerror=null;AUD.muted=true;AUD.src='voz/m/t-40ce53cd.mp3';const src=AUD.src,q=AUD.play();const listo=()=>{if(AUD.src===src){AUD.pause();AUD.muted=false}};if(q)q.then(listo).catch(listo)}catch(e){}};
 const tocar=(gen,lista)=>new Promise((res,rej)=>{
   const claves=lista.slice();let i=0;
   const sig=()=>{if(i>=claves.length){audioActual=null;setTimeout(res,350);return}
-    const a=new Audio('voz/'+gen+'/'+claves[i++]+'.mp3');audioActual=a;a.playbackRate=st.vel||1;
+    const a=AUD;a.muted=false;a.src='voz/'+gen+'/'+claves[i++]+'.mp3';audioActual=a;a.playbackRate=st.vel||1;
     a.onended=sig;a.onerror=()=>{audioActual=null;rej()};
     a.play().catch(()=>{audioActual=null;rej()})};
   sig()});
@@ -842,7 +845,7 @@ if($('prob'))$('probH').onclick=()=>probar('h');if($('prob'))$('probM').onclick=
 let run=0,cola=[],pos=0;
 function detener(){run++;running=false;if(synth)try{synth.cancel()}catch(e){};if(audioActual){try{audioActual.pause()}catch(e){}audioActual=null};rezo.classList.remove('tuyo');mark(-1);$('go').textContent='Recemos juntos';st.mist=+$('desde').value;info()}
 function avanzar(){if(pos>=cola.length){fin();return}mostrar(cola[pos++]);$('go').textContent=pos>=cola.length?'Terminar':'Siguiente'}
-$('go').onclick=async()=>{
+$('go').onclick=async()=>{habilitarAudio();
   if(st.modo==='sil'){
     if(!running){running=true;cola=saltar(pasos());pos=0;mark(-1)}
     avanzar();return;
