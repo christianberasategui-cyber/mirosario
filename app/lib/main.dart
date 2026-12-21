@@ -1018,164 +1018,192 @@ class _AjustesState extends State<Ajustes> {
   @override
   Widget build(BuildContext context) {
     final x = e.d!;
-    const h3 = TextStyle(
-        fontSize: 12,
-        letterSpacing: 2.2,
-        fontWeight: FontWeight.w700,
-        color: cBoton);
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: cFondo,
-        foregroundColor: cTinta,
-        title: const Text('Ajustes del rezo',
-            style: TextStyle(fontWeight: FontWeight.w800)),
-      ),
-      body: ListView(padding: const EdgeInsets.all(18), children: [
-        const Text('CÓMO REZAR', style: h3),
-        const SizedBox(height: 8),
-        SegmentedButton<Modo>(
-          segments: const [
-            ButtonSegment(value: Modo.rezar, label: Text('Rezo con la app')),
-            ButtonSegment(value: Modo.silencio, label: Text('Sin audio')),
-          ],
-          selected: {e.modo},
-          onSelectionChanged: (s) => _cambiar(() => e.modo = s.first),
+    final mc = e._mc;
+    final h3 = TextStyle(
+        fontSize: 12, letterSpacing: 2.2, fontWeight: FontWeight.w700, color: mc);
+    final base = Theme.of(context);
+    return Theme(
+        data: base.copyWith(
+          colorScheme: base.colorScheme.copyWith(
+              primary: mc,
+              secondaryContainer: Color.lerp(Colors.white, mc, 0.14),
+              onSecondaryContainer: Color.lerp(mc, Colors.black, 0.25)),
+          segmentedButtonTheme: SegmentedButtonThemeData(
+              style: ButtonStyle(
+            backgroundColor: WidgetStateProperty.resolveWith((s) =>
+                s.contains(WidgetState.selected)
+                    ? Color.lerp(Colors.white, mc, 0.14)
+                    : null),
+            foregroundColor: WidgetStateProperty.resolveWith((s) =>
+                s.contains(WidgetState.selected)
+                    ? Color.lerp(mc, Colors.black, 0.25)
+                    : null),
+          )),
+          checkboxTheme: CheckboxThemeData(
+              fillColor: WidgetStateProperty.resolveWith(
+                  (s) => s.contains(WidgetState.selected) ? mc : null)),
+          switchTheme: SwitchThemeData(
+              thumbColor: WidgetStateProperty.resolveWith(
+                  (s) => s.contains(WidgetState.selected) ? mc : null)),
         ),
-        const SizedBox(height: 6),
-        Text(
-          {
-            Modo.rezar:
-                'La app dice la parte de la guía y deja el silencio para la tuya.',
-            Modo.silencio:
-                'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar.',
-          }[e.modo]!,
-          style: const TextStyle(color: cSuave),
-        ),
-        const SizedBox(height: 14),
-        SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: true, label: Text('Guía hombre')),
-            ButtonSegment(value: false, label: Text('Guía mujer')),
-          ],
-          selected: {e.guiaHombre},
-          onSelectionChanged: (s) => _cambiar(() => e.guiaHombre = s.first),
-        ),
-        const SizedBox(height: 12),
-        if (e.voces.isEmpty)
-          const Text(
-              'El teléfono no tiene voces en castellano instaladas. Instalá el idioma español en Ajustes > Salida de texto a voz. Mientras tanto el rezo avanza con el texto.',
-              style: TextStyle(color: cSuave))
-        else ...[
-          _vozFila('Voz de la guía', e.vozGuia,
-              (v) => _cambiar(() => e.vozGuia = v)),
-          const SizedBox(height: 8),
-          _vozFila('Voz del grupo', e.vozGrupo,
-              (v) => _cambiar(() => e.vozGrupo = v)),
-          const SizedBox(height: 6),
-          const Text(
-              'Voces del teléfono, provisorias. En la app final las oraciones van grabadas por personas reales.',
-              style: TextStyle(color: cSuave, fontSize: 13)),
-        ],
-        const SizedBox(height: 14),
-        SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: true, label: Text('Con reflexiones')),
-            ButtonSegment(value: false, label: Text('Sin reflexiones')),
-          ],
-          selected: {e.conReflexion},
-          onSelectionChanged: (s) => _cambiar(() => e.conReflexion = s.first),
-        ),
-        if (e.conReflexion) ...[
-          const SizedBox(height: 8),
-          DropdownButton<String>(
-            value: x.autores.contains(e.autor) ? e.autor : x.autores.first,
-            isExpanded: true,
-            items: [
-              for (final a in x.autores)
-                DropdownMenuItem(value: a, child: Text(x.aut[a]!))
-            ],
-            onChanged: (v) => _cambiar(() => e.autor = v ?? 'agustin'),
+        child: Scaffold(
+          appBar: AppBar(
+            backgroundColor: cFondo,
+            foregroundColor: cTinta,
+            title: const Text('Ajustes del rezo',
+                style: TextStyle(fontWeight: FontWeight.w800)),
           ),
-          const SizedBox(height: 6),
-          SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: false, label: Text('Reflexión completa')),
-              ButtonSegment(value: true, label: Text('Breve')),
+          body: ListView(padding: const EdgeInsets.all(18), children: [
+            Text('CÓMO REZAR', style: h3),
+            const SizedBox(height: 8),
+            SegmentedButton<Modo>(
+              segments: const [
+                ButtonSegment(
+                    value: Modo.rezar, label: Text('Rezo con la app')),
+                ButtonSegment(value: Modo.silencio, label: Text('Sin audio')),
+              ],
+              selected: {e.modo},
+              onSelectionChanged: (s) => _cambiar(() => e.modo = s.first),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              {
+                Modo.rezar:
+                    'La app dice la parte de la guía y deja el silencio para la tuya.',
+                Modo.silencio:
+                    'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar.',
+              }[e.modo]!,
+              style: const TextStyle(color: cSuave),
+            ),
+            const SizedBox(height: 14),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: true, label: Text('Guía hombre')),
+                ButtonSegment(value: false, label: Text('Guía mujer')),
+              ],
+              selected: {e.guiaHombre},
+              onSelectionChanged: (s) => _cambiar(() => e.guiaHombre = s.first),
+            ),
+            const SizedBox(height: 12),
+            if (e.voces.isEmpty)
+              const Text(
+                  'El teléfono no tiene voces en castellano instaladas. Instalá el idioma español en Ajustes > Salida de texto a voz. Mientras tanto el rezo avanza con el texto.',
+                  style: TextStyle(color: cSuave))
+            else ...[
+              _vozFila('Voz de la guía', e.vozGuia,
+                  (v) => _cambiar(() => e.vozGuia = v)),
+              const SizedBox(height: 8),
+              _vozFila('Voz del grupo', e.vozGrupo,
+                  (v) => _cambiar(() => e.vozGrupo = v)),
+              const SizedBox(height: 6),
+              const Text(
+                  'Voces del teléfono, provisorias. En la app final las oraciones van grabadas por personas reales.',
+                  style: TextStyle(color: cSuave, fontSize: 13)),
             ],
-            selected: {e.reflBreve},
-            onSelectionChanged: (s) => _cambiar(() => e.reflBreve = s.first),
-          ),
-          const Text(
-              'Suena solo la reflexión del autor elegido. Si no escribió sobre un misterio, ese misterio va sin reflexión.',
-              style: TextStyle(color: cSuave, fontSize: 13)),
-        ],
-        const SizedBox(height: 14),
-        SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: true, label: Text('Con jaculatorias')),
-            ButtonSegment(value: false, label: Text('Sin jaculatorias')),
-          ],
-          selected: {e.jaculatorias},
-          onSelectionChanged: (s) => _cambiar(() => e.jaculatorias = s.first),
-        ),
-        const Text(
-            'Después de cada Gloria: «Oh Jesús mío…» y «María, Madre de gracia…».',
-            style: TextStyle(color: cSuave, fontSize: 13)),
-        const SizedBox(height: 14),
-        SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: true, label: Text('Con letanías')),
-            ButtonSegment(value: false, label: Text('Sin letanías')),
-          ],
-          selected: {e.letanias},
-          onSelectionChanged: (s) => _cambiar(() => e.letanias = s.first),
-        ),
-        const Text(
-            'Tres Avemarías, Salve, Bajo tu amparo, letanías, oración final e intenciones.',
-            style: TextStyle(color: cSuave, fontSize: 13)),
-        const SizedBox(height: 14),
-        SegmentedButton<int>(
-          segments: const [
-            ButtonSegment(value: 0, label: Text('Letra normal')),
-            ButtonSegment(value: 1, label: Text('Grande')),
-            ButtonSegment(value: 2, label: Text('Muy grande')),
-          ],
-          selected: {e.letra},
-          onSelectionChanged: (s) => _cambiar(() => e.letra = s.first),
-        ),
-        const SizedBox(height: 18),
-        const Text('MISTERIOS', style: h3),
-        Row(children: [
-          const Text('Empezar en el'),
-          const SizedBox(width: 10),
-          DropdownButton<int>(
-            value: e.desde,
-            items: [
-              for (var i = 1; i <= 5; i++)
-                DropdownMenuItem(value: i, child: Text('$i°'))
+            const SizedBox(height: 14),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: true, label: Text('Con reflexiones')),
+                ButtonSegment(value: false, label: Text('Sin reflexiones')),
+              ],
+              selected: {e.conReflexion},
+              onSelectionChanged: (s) =>
+                  _cambiar(() => e.conReflexion = s.first),
+            ),
+            if (e.conReflexion) ...[
+              const SizedBox(height: 8),
+              DropdownButton<String>(
+                value: x.autores.contains(e.autor) ? e.autor : x.autores.first,
+                isExpanded: true,
+                items: [
+                  for (final a in x.autores)
+                    DropdownMenuItem(value: a, child: Text(x.aut[a]!))
+                ],
+                onChanged: (v) => _cambiar(() => e.autor = v ?? 'agustin'),
+              ),
+              const SizedBox(height: 6),
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(
+                      value: false, label: Text('Reflexión completa')),
+                  ButtonSegment(value: true, label: Text('Breve')),
+                ],
+                selected: {e.reflBreve},
+                onSelectionChanged: (s) =>
+                    _cambiar(() => e.reflBreve = s.first),
+              ),
+              const Text(
+                  'Suena solo la reflexión del autor elegido. Si no escribió sobre un misterio, ese misterio va sin reflexión.',
+                  style: TextStyle(color: cSuave, fontSize: 13)),
             ],
-            onChanged: (v) => _cambiar(() => e.desde = v ?? 1),
-          ),
-          const Text(' misterio'),
-        ]),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          activeThumbColor: cBoton,
-          title: const Text('Inicio y Salve final'),
-          subtitle: const Text(
-              'Señal de la cruz, Pésame, Padrenuestro y tres Avemarías al comenzar'),
-          value: e.inicioYSalve,
-          onChanged: (v) => _cambiar(() => e.inicioYSalve = v),
-        ),
-        const SizedBox(height: 24),
-        OutlinedButton.icon(
-          icon: const Icon(Icons.info_outline),
-          label: const Text('Acerca de'),
-          onPressed: () => Navigator.of(context)
-              .push(MaterialPageRoute(builder: (_) => Acerca(datos: x))),
-        ),
-      ]),
-    );
+            const SizedBox(height: 14),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: true, label: Text('Con jaculatorias')),
+                ButtonSegment(value: false, label: Text('Sin jaculatorias')),
+              ],
+              selected: {e.jaculatorias},
+              onSelectionChanged: (s) =>
+                  _cambiar(() => e.jaculatorias = s.first),
+            ),
+            const Text(
+                'Después de cada Gloria: «Oh Jesús mío…» y «María, Madre de gracia…».',
+                style: TextStyle(color: cSuave, fontSize: 13)),
+            const SizedBox(height: 14),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: true, label: Text('Con letanías')),
+                ButtonSegment(value: false, label: Text('Sin letanías')),
+              ],
+              selected: {e.letanias},
+              onSelectionChanged: (s) => _cambiar(() => e.letanias = s.first),
+            ),
+            const Text(
+                'Tres Avemarías, Salve, Bajo tu amparo, letanías, oración final e intenciones.',
+                style: TextStyle(color: cSuave, fontSize: 13)),
+            const SizedBox(height: 14),
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 0, label: Text('Letra normal')),
+                ButtonSegment(value: 1, label: Text('Grande')),
+                ButtonSegment(value: 2, label: Text('Muy grande')),
+              ],
+              selected: {e.letra},
+              onSelectionChanged: (s) => _cambiar(() => e.letra = s.first),
+            ),
+            const SizedBox(height: 18),
+            Text('MISTERIOS', style: h3),
+            Row(children: [
+              const Text('Empezar en el'),
+              const SizedBox(width: 10),
+              DropdownButton<int>(
+                value: e.desde,
+                items: [
+                  for (var i = 1; i <= 5; i++)
+                    DropdownMenuItem(value: i, child: Text('$i°'))
+                ],
+                onChanged: (v) => _cambiar(() => e.desde = v ?? 1),
+              ),
+              const Text(' misterio'),
+            ]),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              activeThumbColor: mc,
+              title: const Text('Inicio y Salve final'),
+              subtitle: const Text(
+                  'Señal de la cruz, Pésame, Padrenuestro y tres Avemarías al comenzar'),
+              value: e.inicioYSalve,
+              onChanged: (v) => _cambiar(() => e.inicioYSalve = v),
+            ),
+            const SizedBox(height: 24),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.info_outline),
+              label: const Text('Acerca de'),
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => Acerca(datos: x))),
+            ),
+          ]),
+        ));
   }
 
   Widget _vozFila(String titulo, String? valor, ValueChanged<String?> cambiar) {
