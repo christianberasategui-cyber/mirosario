@@ -1008,7 +1008,7 @@ class _InicioState extends State<Inicio> {
   }
 
   static const textoOrigen =
-      'El Rosario nació de la oración de los monjes, que rezaban los 150 salmos. Los laicos que no sabían latín los reemplazaban por 150 Padrenuestros y, desde el siglo XII, por 150 Avemarías: el Salterio de María. En el siglo XIV se ordenó en decenas, cada una con su Padrenuestro, y en el XV el dominico Alano de Rupe difundió los quince misterios y el nombre de Rosario. San Pío V fijó su forma en 1569, y en 2002 se sumaron los misterios luminosos.';
+      'El Rosario de la Virgen María es una oración querida por los santos y recomendada por la Iglesia. Se difundió en Occidente durante el segundo milenio como una forma popular de la Liturgia de las Horas. En el siglo X la liturgia era en latín, y en los monasterios los monjes recitaban o cantaban en el coro los 150 salmos de David. Los laicos que no sabían latín los reemplazaban por 150 Padrenuestros y, desde el siglo XII, por 150 Avemarías: el Salterio de María. En el siglo XIV se ordenó en decenas, cada una con su Padrenuestro, y en el XV el dominico Alano de Rupe difundió los quince misterios y el nombre de Rosario. San Pío V fijó su forma en 1569, y en 2002 se sumaron los misterios luminosos.';
 
   Widget _fiestaHoy(Datos x) {
     final f = x.fiestaDe(DateTime.now());
