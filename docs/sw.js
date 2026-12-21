@@ -1,6 +1,6 @@
 // Mi Rosario: guarda la web para rezar sin internet.
 // Primero intenta la red (para recibir cambios) y si no hay conexión usa lo guardado.
-const CACHE = 'mi-rosario-v26';
+const CACHE = 'mi-rosario-v27';
 const BASE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png',
   'pinturas/dol-1.jpg', 'pinturas/dol-2.jpg', 'pinturas/dol-3.jpg', 'pinturas/dol-4.jpg', 'pinturas/dol-5.jpg', 'pinturas/glo-1.jpg', 'pinturas/glo-2.jpg', 'pinturas/glo-3.jpg', 'pinturas/glo-4.jpg', 'pinturas/glo-5.jpg', 'pinturas/goz-1.jpg', 'pinturas/goz-2.jpg', 'pinturas/goz-3.jpg', 'pinturas/goz-4.jpg', 'pinturas/goz-5.jpg', 'pinturas/lum-1.jpg', 'pinturas/lum-2.jpg', 'pinturas/lum-3.jpg', 'pinturas/lum-4.jpg', 'pinturas/lum-5.jpg'];
 self.addEventListener('install', e => {

@@ -427,7 +427,7 @@ class _InicioState extends State<Inicio> {
       horaRecordatorio = TimeOfDay(
           hour: p.getInt('recHora') ?? 20, minute: p.getInt('recMin') ?? 0);
       final m = Modo.values[p.getInt('modo') ?? 1];
-      modo = m == Modo.escuchar ? Modo.rezar : m;
+      modo = m;
       vozGuia = p.getString('vozGuia');
       vozGrupo = p.getString('vozGrupo');
       avisosFiestas = p.getBool('avisosFiestas') ?? false;
@@ -759,9 +759,11 @@ class _InicioState extends State<Inicio> {
     final x = d!;
     final p = <Paso>[];
     final tuyo = modo != Modo.escuchar;
-    String lab(Lado l) => l == Lado.guia
-        ? (guiaHombre ? 'Guía · hombre' : 'Guía · mujer')
-        : (tuyo ? 'Te toca a vos' : 'Todos');
+    String lab(Lado l) => modo == Modo.escuchar
+        ? ((l == Lado.guia) == guiaHombre ? 'Ald' : 'Daniela')
+        : l == Lado.guia
+            ? (guiaHombre ? 'Guía · hombre' : 'Guía · mujer')
+            : (tuyo ? 'Te toca a vos' : 'Todos');
     // otraVoz: la parte de la guía la lee la voz contraria (jaculatorias)
     void par(List<String> o, int m, int b, bool iniciaGuia,
         {bool otraVoz = false}) {
@@ -964,7 +966,9 @@ class _InicioState extends State<Inicio> {
   List<String>? _claves(Paso p) {
     if (p.audio != null && (p.otraVoz || p.lado == Lado.grupo)) return p.audio;
     final esGuia = p.lado == Lado.guia && !p.otraVoz;
-    if (_genDe(p) == 'm' || !esGuia) return ['t-${fnv(p.texto.trim())}'];
+    if (_genDe(p) == 'm' || !esGuia || modo == Modo.escuchar) {
+      return ['t-${fnv(p.texto.trim())}'];
+    }
     return null;
   }
 
@@ -1270,8 +1274,10 @@ class _InicioState extends State<Inicio> {
 
   Widget _turno() {
     final tuyo = modo != Modo.escuchar;
-    final ini = misterio % 2 == 1 ? 'la guía' : (tuyo ? 'vos' : 'el grupo');
-    final resp = misterio % 2 == 1 ? (tuyo ? 'vos' : 'el grupo') : 'la guía';
+    final g = tuyo ? 'la guía' : (guiaHombre ? 'Ald' : 'Daniela');
+    final o = tuyo ? 'vos' : (guiaHombre ? 'Daniela' : 'Ald');
+    final ini = misterio % 2 == 1 ? g : o;
+    final resp = misterio % 2 == 1 ? o : g;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -1588,6 +1594,7 @@ class _AjustesState extends State<Ajustes> {
               segments: const [
                 ButtonSegment(
                     value: Modo.rezar, label: Text('Rezo con la app')),
+                ButtonSegment(value: Modo.escuchar, label: Text('Escuchar')),
                 ButtonSegment(value: Modo.silencio, label: Text('Sin audio')),
               ],
               selected: {e.modo},
@@ -1598,6 +1605,8 @@ class _AjustesState extends State<Ajustes> {
               {
                 Modo.rezar:
                     'La app dice la parte de la guía y deja el silencio para la tuya.',
+                Modo.escuchar:
+                    'Rezan Daniela y Ald a dos voces: en cada misterio se turnan quién empieza y quién responde.',
                 Modo.silencio:
                     'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar.',
               }[e.modo]!,
