@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:ui' show Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:rosario_criollo/main.dart';
+import 'package:mi_rosario/main.dart';
 
 void main() {
   testWidgets('entra sin scroll en un celular chico', (tester) async {
