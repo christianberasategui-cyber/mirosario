@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -326,8 +327,10 @@ class Paso {
   final int cuenta; // -1 sin cuenta, 0 Padrenuestro, 1-10 Avemarías, 11 Gloria
   // la reflexión la lee la voz contraria a la de la guía
   final bool otraVoz;
+  // audios grabados (voces Ald y Daniela) para la reflexión y las jaculatorias
+  final List<String>? audio;
   const Paso(this.texto, this.quien, this.lado, this.misterio, this.cuenta,
-      {this.otraVoz = false});
+      {this.otraVoz = false, this.audio});
 }
 
 enum Modo { escuchar, rezar, silencio }
@@ -342,6 +345,9 @@ class Inicio extends StatefulWidget {
 class _InicioState extends State<Inicio> {
   Datos? d;
   final tts = FlutterTts();
+  // se crea recién cuando hace falta tocar un audio grabado
+  AudioPlayer? _reproductor;
+  AudioPlayer get reproductor => _reproductor ??= AudioPlayer();
   List<Map<String, String>> voces = [];
 
   // ajustes
@@ -751,8 +757,12 @@ class _InicioState extends State<Inicio> {
         {bool otraVoz = false}) {
       final a = iniciaGuia ? Lado.guia : Lado.grupo;
       final z = iniciaGuia ? Lado.grupo : Lado.guia;
-      p.add(Paso(o[0], lab(a), a, m, b, otraVoz: otraVoz && a == Lado.guia));
-      p.add(Paso(o[1], lab(z), z, m, b, otraVoz: otraVoz && z == Lado.guia));
+      p.add(Paso(o[0], lab(a), a, m, b,
+          otraVoz: otraVoz && a == Lado.guia,
+          audio: otraVoz ? const ['jac-0'] : null));
+      p.add(Paso(o[1], lab(z), z, m, b,
+          otraVoz: otraVoz && z == Lado.guia,
+          audio: otraVoz ? const ['jac-1'] : null));
     }
 
     final it = intencion.trim().replaceAll(RegExp(r'[.\s]+$'), '');
@@ -778,9 +788,11 @@ class _InicioState extends State<Inicio> {
       if (l != null) p.add(Paso(l[1], l[0], Lado.guia, m, -1));
       final r = conReflexion ? x.reflexion(serie, m, autor) : null;
       if (r != null) {
+        final np = reflBreve ? 1 : r.texto.split('\n\n').length;
         p.add(Paso(reflBreve ? r.texto.split('\n\n').first : r.texto,
             'Reflexión · ${r.autor}', Lado.guia, m, -1,
-            otraVoz: true));
+            otraVoz: true,
+            audio: [for (var i = 0; i < np; i++) '$serie-$m-$autor-$i']));
       }
       par(x.pn, m, 0, iniciaGuia);
       for (var i = 1; i <= 10; i++) {
@@ -894,6 +906,11 @@ class _InicioState extends State<Inicio> {
       if (silencio) {
         await Future.delayed(
             Duration(milliseconds: math.max(2500, paso.texto.length * 55)));
+      } else if (paso.audio != null &&
+          modo != Modo.silencio &&
+          (paso.otraVoz || paso.lado == Lado.grupo) &&
+          await _tocar(paso.audio!, id)) {
+        await Future.delayed(const Duration(milliseconds: 300));
       } else {
         await _hablar(paso.texto, paso.lado, otraVoz: paso.otraVoz);
         await Future.delayed(const Duration(milliseconds: 300));
@@ -926,10 +943,29 @@ class _InicioState extends State<Inicio> {
     });
   }
 
+  // reproduce los audios grabados con la voz contraria a la guía;
+  // devuelve false si no pudo, y entonces habla la voz del teléfono
+  Future<bool> _tocar(List<String> claves, int id) async {
+    final gen = guiaHombre ? 'm' : 'h';
+    try {
+      await reproductor.setPlaybackRate(factorVel);
+      for (final c in claves) {
+        if (id != corrida) return true;
+        final fin = reproductor.onPlayerComplete.first;
+        await reproductor.play(AssetSource('voz/$gen/$c.mp3'));
+        await fin;
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _detener() async {
     corrida++;
     try {
       await tts.stop();
+      await _reproductor?.stop();
     } catch (_) {}
     setState(() {
       rezando = false;
@@ -943,6 +979,7 @@ class _InicioState extends State<Inicio> {
   @override
   void dispose() {
     tts.stop();
+    _reproductor?.dispose();
     super.dispose();
   }
 
@@ -1864,7 +1901,7 @@ class Acerca extends StatelessWidget {
             'Contacto y sugerencias: christian.berasategui@gmail.com'),
         const SizedBox(height: 12),
         Text(
-            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons); créditos abajo.',
+            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons); créditos abajo. La reflexión y las jaculatorias usan voces neuronales libres de Piper: Ald (México, datos de dominio público) y Daniela (Argentina, datos de OpenSLR 61, licencia CC BY-SA 4.0).',
             style: TextStyle(color: cSuave)),
         const SizedBox(height: 18),
         const Text('CRÉDITOS DE LAS PINTURAS',
