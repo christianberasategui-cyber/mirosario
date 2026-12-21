@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "ar.rosariocriollo.rosario_criollo"
+    namespace = "ar.mirosario.app"
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
@@ -17,7 +17,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "ar.rosariocriollo.rosario_criollo"
+        applicationId = "ar.mirosario.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

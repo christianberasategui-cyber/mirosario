@@ -1,4 +1,4 @@
-package ar.rosariocriollo.rosario_criollo
+package ar.mirosario.app
 
 import io.flutter.embedding.android.FlutterActivity
 
