@@ -1,0 +1,206 @@
+{
+ "PINT": {
+  "goz-1": [
+   "La Anunciación",
+   "Fra Angelico",
+   "1425-1426",
+   "Museo del Prado, Madrid",
+   "https://commons.wikimedia.org/wiki/File:La_Anunciaci%C3%B3n,_by_Fra_Angelico,_from_Prado_in_Google_Earth_-_main_panel.jpg",
+   "",
+   0
+  ],
+  "goz-2": [
+   "La Visitación",
+   "Domenico Ghirlandaio",
+   "1491",
+   "Museo del Louvre, París",
+   "https://commons.wikimedia.org/wiki/File:Domenico_ghirlandaio,_visitazione,_louvre_01.jpg",
+   "",
+   0
+  ],
+  "goz-3": [
+   "La Noche (Adoración de los pastores)",
+   "Correggio",
+   "1528-1530",
+   "Gemäldegalerie Alte Meister, Dresde",
+   "https://commons.wikimedia.org/wiki/File:Correggio_-_The_Holy_Night_-_Google_Art_Project.jpg",
+   "",
+   0
+  ],
+  "goz-4": [
+   "La presentación en el templo",
+   "Andrea Mantegna",
+   "h. 1454",
+   "Gemäldegalerie, Berlín",
+   "https://commons.wikimedia.org/wiki/File:Andrea_Mantegna_-_The_Presentation_-_Google_Art_Project.jpg",
+   "",
+   0
+  ],
+  "goz-5": [
+   "Jesús entre los doctores",
+   "Jean-Auguste-Dominique Ingres",
+   "1862",
+   "Museo Ingres, Montauban",
+   "https://commons.wikimedia.org/wiki/File:Ingres_Jesus-among-the-doctors.jpg",
+   "",
+   0
+  ],
+  "lum-1": [
+   "El bautismo de Cristo",
+   "Piero della Francesca",
+   "h. 1448-1450",
+   "National Gallery, Londres",
+   "https://commons.wikimedia.org/wiki/File:Piero_della_Francesca_-_Baptism_of_Christ_-_WGA17595.jpg",
+   "",
+   0
+  ],
+  "lum-2": [
+   "Las bodas de Caná",
+   "Paolo Veronese",
+   "1563",
+   "Museo del Louvre, París",
+   "https://commons.wikimedia.org/wiki/File:Les_Noces_de_Cana_-_Paolo_Veronese_-_Mus%C3%A9e_du_Louvre_Peintures_INV_142_;_MR_384.jpg",
+   "",
+   0
+  ],
+  "lum-3": [
+   "El sermón de la montaña",
+   "Fra Angelico",
+   "h. 1437-1445",
+   "Convento de San Marcos, Florencia",
+   "https://commons.wikimedia.org/wiki/File:Fra_Angelico_-_Die_Bergpredigt.jpeg",
+   "",
+   0
+  ],
+  "lum-4": [
+   "La transfiguración",
+   "Rafael",
+   "1516-1520",
+   "Pinacoteca Vaticana",
+   "https://commons.wikimedia.org/wiki/File:Transfiguration_Raphael.jpg",
+   "",
+   0
+  ],
+  "lum-5": [
+   "La Última Cena",
+   "Leonardo da Vinci",
+   "1495-1498",
+   "Santa Maria delle Grazie, Milán",
+   "https://commons.wikimedia.org/wiki/File:Leonardo_da_Vinci_(1452-1519)_-_The_Last_Supper_(1495-1498).jpg",
+   "Detalle central",
+   0
+  ],
+  "dol-1": [
+   "La oración en el huerto",
+   "Giovanni Bellini",
+   "h. 1459-1465",
+   "National Gallery, Londres",
+   "https://commons.wikimedia.org/wiki/File:Giovanni_Bellini_-_Agony_in_the_Garden_(detail)_-_WGA1646.jpg",
+   "Detalle",
+   0
+  ],
+  "dol-2": [
+   "La flagelación de Cristo",
+   "Caravaggio",
+   "1607",
+   "Museo de Capodimonte, Nápoles",
+   "https://commons.wikimedia.org/wiki/File:Caravaggio_-_La_Flagellazione_di_Cristo.jpg",
+   "",
+   0
+  ],
+  "dol-3": [
+   "La coronación de espinas",
+   "Antonio van Dyck",
+   "1618-1620",
+   "Museo del Prado, Madrid",
+   "https://commons.wikimedia.org/wiki/File:Anthony_van_Dyck_-_Crowning_with_Thorns_-_WGA07433.jpg",
+   "",
+   0
+  ],
+  "dol-4": [
+   "Cristo abrazado a la cruz",
+   "El Greco",
+   "h. 1602",
+   "Museo del Prado, Madrid",
+   "https://commons.wikimedia.org/wiki/File:Cristo_abrazado_a_la_cruz_(El_Greco,_Museo_del_Prado).jpg",
+   "",
+   0
+  ],
+  "dol-5": [
+   "Cristo crucificado",
+   "Diego Velázquez",
+   "h. 1632",
+   "Museo del Prado, Madrid",
+   "https://commons.wikimedia.org/wiki/File:Cristo_crucificado.jpg",
+   "",
+   0
+  ],
+  "glo-1": [
+   "La resurrección",
+   "Piero della Francesca",
+   "h. 1463-1465",
+   "Museo Cívico, Sansepolcro",
+   "https://commons.wikimedia.org/wiki/File:Piero_della_Francesca_-_Resurrection_-_WGA17609.jpg",
+   "",
+   0
+  ],
+  "glo-2": [
+   "La ascensión",
+   "Rembrandt",
+   "1636",
+   "Alte Pinakothek, Múnich",
+   "https://commons.wikimedia.org/wiki/File:Rembrandt_The_Ascension_1636_Oil_on_canvas_Alte_Pinakothek_Munich_Germany.jpg",
+   "",
+   0
+  ],
+  "glo-3": [
+   "Pentecostés",
+   "El Greco",
+   "h. 1600",
+   "Museo del Prado, Madrid",
+   "https://commons.wikimedia.org/wiki/File:Pentecost%C3%A9s_(El_Greco,_c._1600)_Prado.jpg",
+   "Detalle superior",
+   0
+  ],
+  "glo-4": [
+   "La Asunción de la Virgen",
+   "Tiziano",
+   "1516-1518",
+   "Santa Maria dei Frari, Venecia",
+   "https://commons.wikimedia.org/wiki/File:Tizian_041.jpg",
+   "",
+   0
+  ],
+  "glo-5": [
+   "La coronación de la Virgen",
+   "Diego Velázquez",
+   "1635-1636",
+   "Museo del Prado, Madrid",
+   "https://commons.wikimedia.org/wiki/File:Diego_Vel%C3%A1zquez_-_Coronation_of_the_Virgin_-_Prado.jpg",
+   "",
+   0
+  ]
+ },
+ "NOTA": {
+  "goz-1": "Fra Angelico fue un fraile dominico de Florencia. En esta Anunciación, a la izquierda, se ve la expulsión de Adán y Eva del Paraíso.",
+  "goz-2": "Domenico Ghirlandaio fue un gran maestro florentino; en su taller se formó de joven Miguel Ángel. María e Isabel se abrazan ante un paisaje abierto.",
+  "goz-3": "La llaman La Noche: la luz nace del propio Niño e ilumina a María y a los pastores.",
+  "goz-4": "Andrea Mantegna fue un maestro del Renacimiento del norte de Italia. Se cree que se retrató a sí mismo y a su esposa en los costados de la escena.",
+  "goz-5": "Ingres la pintó en 1862, con más de ochenta años. Es una de sus últimas grandes obras.",
+  "lum-1": "Piero della Francesca puso el bautismo bajo un nogal, con el paisaje de su Sansepolcro natal al fondo.",
+  "lum-2": "Es el cuadro más grande del Louvre: mide casi diez metros de ancho. Veronese lo pintó para el refectorio de un monasterio de Venecia.",
+  "lum-3": "Fra Angelico pintó al fresco las celdas del convento de San Marcos para la oración de sus hermanos dominicos.",
+  "lum-4": "Fue la última obra de Rafael. Según Vasari, el cuadro estuvo junto a su cuerpo durante el velorio.",
+  "lum-5": "Leonardo la pintó en el comedor del convento dominico de Santa Maria delle Grazie. Muestra el momento en que Jesús anuncia que uno de ellos lo va a traicionar.",
+  "dol-1": "Giovanni Bellini fue un gran pintor veneciano. La escena transcurre al amanecer, con los discípulos dormidos.",
+  "dol-2": "Caravaggio la pintó en Nápoles para una capilla de la iglesia de San Domenico Maggiore. La luz recorta a Cristo sobre la oscuridad.",
+  "dol-3": "Antonio van Dyck, discípulo de Rubens, la pintó cuando tenía unos veinte años.",
+  "dol-4": "El Greco nació en Creta y vivió en Toledo. Repitió muchas veces este tema de Cristo abrazado a la cruz.",
+  "dol-5": "Velázquez pintó a Cristo con cuatro clavos, solo, sobre un fondo oscuro. Miguel de Unamuno le dedicó un largo poema.",
+  "glo-1": "Piero della Francesca la pintó al fresco para el palacio comunal de Sansepolcro. Cristo sale del sepulcro mientras los soldados duermen.",
+  "glo-2": "Rembrandt la pintó para una serie de la Pasión encargada por el príncipe Federico Enrique de Orange.",
+  "glo-3": "El Greco puso a María en el centro, entre los apóstoles. Se suele decir que se retrató a sí mismo entre ellos.",
+  "glo-4": "Tiziano la pintó para el altar mayor de la basílica de los Frari, en Venecia. Mide casi siete metros de alto.",
+  "glo-5": "Velázquez la pintó para el oratorio de la reina Isabel de Borbón, en el Alcázar de Madrid."
+ }
+}

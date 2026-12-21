@@ -610,9 +610,13 @@ class _InicioState extends State<Inicio> {
     if (x == null) return;
     final clave = '$serie-$misterio';
     final p = x.pintura(serie, misterio);
-    final tipo = p.length > 6 && p[6] == 2
-        ? 'Pintura colonial novohispana'
-        : (p.length > 6 && p[6] == 1 ? 'Pintura colonial andina' : 'Pintura');
+    final tipo = p.length > 6 && p[6] == 3
+        ? 'Imagen generada con IA'
+        : p.length > 6 && p[6] == 2
+            ? 'Pintura colonial novohispana'
+            : (p.length > 6 && p[6] == 1
+                ? 'Pintura colonial andina'
+                : 'Pintura');
     final autor =
         [p[1], p[2]].where((v) => v.toString().isNotEmpty).join(' · ');
     showModalBottomSheet(
@@ -666,8 +670,9 @@ class _InicioState extends State<Inicio> {
                         style: TextStyle(fontSize: 12, color: cSuave)),
                   ),
                 const SizedBox(height: 10),
-                SelectableText('Fuente: ${p[4]}',
-                    style: TextStyle(fontSize: 12, color: cSuave)),
+                if (p[4].toString().isNotEmpty)
+                  SelectableText('Fuente: ${p[4]}',
+                      style: TextStyle(fontSize: 12, color: cSuave)),
                 const SizedBox(height: 12),
                 Align(
                   alignment: Alignment.centerRight,
@@ -877,8 +882,8 @@ class _InicioState extends State<Inicio> {
     saltoA = null;
     if (s == null) return p;
     // desde el Padrenuestro se empieza por el anuncio del misterio
-    final k = p.indexWhere(
-        (x) => x.misterio == s.m && (s.c == 0 || x.cuenta >= s.c));
+    final k =
+        p.indexWhere((x) => x.misterio == s.m && (s.c == 0 || x.cuenta >= s.c));
     return k > 0 ? p.sublist(k) : p;
   }
 
@@ -1923,10 +1928,10 @@ class Acerca extends StatelessWidget {
             'Contacto y sugerencias: christian.berasategui@gmail.com'),
         const SizedBox(height: 12),
         Text(
-            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons); créditos abajo. La reflexión y las jaculatorias usan voces neuronales libres de Piper: Carlfm (España, datos de dominio público) y Daniela (Argentina, datos de OpenSLR 61, licencia CC BY-SA 4.0).',
+            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons) e imágenes propias generadas con IA en Canva; créditos abajo. La reflexión y las jaculatorias usan voces neuronales libres de Piper: Carlfm (España, datos de dominio público) y Daniela (Argentina, datos de OpenSLR 61, licencia CC BY-SA 4.0).',
             style: TextStyle(color: cSuave)),
         const SizedBox(height: 18),
-        const Text('CRÉDITOS DE LAS PINTURAS',
+        const Text('CRÉDITOS DE LAS IMÁGENES',
             style: TextStyle(
                 fontSize: 12,
                 letterSpacing: 2.2,
@@ -1943,7 +1948,7 @@ class Acerca extends StatelessWidget {
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: SelectableText(
-                    '${nombres[s]} $n: ${p[0]}${det.isEmpty ? '' : ' · $det'}\n${p[4]}',
+                    '${nombres[s]} $n: ${p[0]}${det.isEmpty ? '' : ' · $det'}${p[4].toString().isEmpty ? '' : '\n${p[4]}'}',
                     style: TextStyle(fontSize: 13, color: cTinta)),
               );
             }),
