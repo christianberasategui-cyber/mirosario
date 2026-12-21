@@ -21,7 +21,7 @@ android {
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = 36
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
@@ -31,11 +31,24 @@ android {
         multiDexEnabled = true
     }
 
+    // Llave de subida para Google Play: la arma el flujo de GitHub a partir del secreto
+    // MR_FIRMA_CLAVE. Sin ella, la versión release se firma con la llave de prueba.
+    val llave = System.getenv("MR_KEYSTORE")
+    signingConfigs {
+        if (llave != null) {
+            create("subida") {
+                storeFile = file(llave)
+                storePassword = System.getenv("MR_KEY_PASSWORD")
+                keyAlias = System.getenv("MR_KEY_ALIAS") ?: "subida"
+                keyPassword = System.getenv("MR_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (llave != null) signingConfigs.getByName("subida")
+                            else signingConfigs.getByName("debug")
         }
     }
 }
