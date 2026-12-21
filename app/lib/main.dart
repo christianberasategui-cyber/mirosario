@@ -746,11 +746,13 @@ class _InicioState extends State<Inicio> {
     String lab(Lado l) => l == Lado.guia
         ? (guiaHombre ? 'Guía · hombre' : 'Guía · mujer')
         : (tuyo ? 'Te toca a vos' : 'Todos');
-    void par(List<String> o, int m, int b, bool iniciaGuia) {
+    // otraVoz: la parte de la guía la lee la voz contraria (jaculatorias)
+    void par(List<String> o, int m, int b, bool iniciaGuia,
+        {bool otraVoz = false}) {
       final a = iniciaGuia ? Lado.guia : Lado.grupo;
       final z = iniciaGuia ? Lado.grupo : Lado.guia;
-      p.add(Paso(o[0], lab(a), a, m, b));
-      p.add(Paso(o[1], lab(z), z, m, b));
+      p.add(Paso(o[0], lab(a), a, m, b, otraVoz: otraVoz && a == Lado.guia));
+      p.add(Paso(o[1], lab(z), z, m, b, otraVoz: otraVoz && z == Lado.guia));
     }
 
     final it = intencion.trim().replaceAll(RegExp(r'[.\s]+$'), '');
@@ -787,7 +789,9 @@ class _InicioState extends State<Inicio> {
       // cuando empieza el que reza, la guía avisa que sigue el Gloria
       if (!iniciaGuia) p.add(Paso('Gloria', lab(Lado.guia), Lado.guia, m, 11));
       par(x.gl, m, 11, iniciaGuia);
-      if (jaculatorias) par(jaculatoriasTexto, m, 11, iniciaGuia);
+      if (jaculatorias) {
+        par(jaculatoriasTexto, m, 11, iniciaGuia, otraVoz: true);
+      }
     }
     if (letanias) {
       for (final a in tresAve) {
