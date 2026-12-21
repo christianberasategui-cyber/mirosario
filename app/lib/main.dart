@@ -152,6 +152,15 @@ const letaniasTexto = [
     "para que seamos dignos de alcanzar las promesas de nuestro Señor Jesucristo."
   ]
 ];
+const rosaMisticaTexto = [
+  'Virgen Inmaculada, Rosa Mística, en honor de tu Divino Hijo, nos postramos ante Ti implorando la misericordia de Dios. No por nuestros méritos, sino por la bondad de tu Corazón maternal, concédenos ayuda y gracia con la seguridad de escucharnos.',
+  'Rosa Mística, Madre de Jesús, Reina del Santo Rosario y Madre de la Iglesia -del Cuerpo Místico de Cristo-, te pedimos que concedas al mundo, rasgado por la discordia, la unidad y la paz y todas aquellas gracias que puedan cambiar los corazones de todos tus hijos.',
+  'Rosa Mística, Reina de los Apóstoles, haz que alrededor de los altares eucarísticos surjan muchas vocaciones sacerdotales y religiosas para que difundan con la santidad de sus vidas y con celo apostólico el Reino de tu Hijo Jesús por todo el mundo. Derrama sobre nosotros tus gracias celestiales.',
+];
+
+const rosaMisticaLectura =
+    'Virgen Inmaculada, Rosa Mística, en honor de tu Divino Hijo, nos postramos ante Ti implorando la misericordia de Dios.\n\nNo por nuestros méritos, sino por la bondad de tu Corazón maternal, concédenos ayuda y gracia con la seguridad de escucharnos.\n\nAve María, etc.\n\nRosa Mística, Madre de Jesús, Reina del Santo Rosario y Madre de la Iglesia -del Cuerpo Místico de Cristo-, te pedimos que concedas al mundo, rasgado por la discordia, la unidad y la paz y todas aquellas gracias que puedan cambiar los corazones de todos tus hijos.\n\nAve María, etc.\n\nRosa Mística, Reina de los Apóstoles, haz que alrededor de los altares eucarísticos surjan muchas vocaciones sacerdotales y religiosas para que difundan con la santidad de sus vidas y con celo apostólico el Reino de tu Hijo Jesús por todo el mundo.\n\nDerrama sobre nosotros tus gracias celestiales.\n\nDios te salve, etc.';
+
 const oremosTexto = [
   "Oremos. Infunde, Señor, tu gracia en nuestras almas, para que, los que hemos conocido por el anuncio del ángel la encarnación de tu Hijo Jesucristo, por su pasión y su cruz seamos llevados a la gloria de la resurrección.",
   "Por el mismo Jesucristo nuestro Señor. Amén."
@@ -342,6 +351,7 @@ class _InicioState extends State<Inicio> {
   bool reflBreve = false;
   bool jaculatorias = true;
   bool letanias = false;
+  bool rosaMistica = false;
   int letra = 0; // 0 normal, 1 grande, 2 muy grande
   double get escala => const [1.0, 1.2, 1.4][letra];
   String autor = 'agustin';
@@ -389,6 +399,7 @@ class _InicioState extends State<Inicio> {
       reflBreve = p.getBool('reflBreve') ?? false;
       jaculatorias = p.getBool('jaculatorias') ?? true;
       letanias = p.getBool('letanias') ?? false;
+      rosaMistica = p.getBool('rosaMistica') ?? false;
       letra = (p.getInt('letra') ?? 0).clamp(0, 2);
       velocidad = (p.getInt('velocidad') ?? 1).clamp(0, 2);
       intencion = p.getString('intencion') ?? '';
@@ -422,6 +433,7 @@ class _InicioState extends State<Inicio> {
     await p.setBool('reflBreve', reflBreve);
     await p.setBool('jaculatorias', jaculatorias);
     await p.setBool('letanias', letanias);
+    await p.setBool('rosaMistica', rosaMistica);
     await p.setInt('letra', letra);
     await p.setInt('velocidad', velocidad);
     await p.setString('intencion', intencion);
@@ -531,19 +543,6 @@ class _InicioState extends State<Inicio> {
   }
 
   // ------------------------------------------------ registro
-  Future<void> _registrar() async {
-    final t = DateTime.now();
-    final hoy =
-        '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
-    regTotal++;
-    regMeses[hoy.substring(0, 7)] = (regMeses[hoy.substring(0, 7)] ?? 0) + 1;
-    regUltimo = hoy;
-    final p = await SharedPreferences.getInstance();
-    await p.setInt('regTotal', regTotal);
-    await p.setString('regMeses', jsonEncode(regMeses));
-    await p.setString('regUltimo', regUltimo);
-  }
-
   Future<void> borrarRegistro() async {
     regTotal = 0;
     regMeses = {};
@@ -811,6 +810,15 @@ class _InicioState extends State<Inicio> {
         }
       }
     }
+    if (rosaMistica) {
+      final q = 'Rosa Mística · ${lab(Lado.guia)}';
+      p.add(Paso(rosaMisticaTexto[0], q, Lado.guia, 6, -1));
+      par(x.ave, 6, -1, true);
+      p.add(Paso(rosaMisticaTexto[1], q, Lado.guia, 6, -1));
+      par(x.ave, 6, -1, true);
+      p.add(Paso(rosaMisticaTexto[2], q, Lado.guia, 6, -1));
+      par(x.salve, 6, -1, true);
+    }
     return p;
   }
 
@@ -895,7 +903,6 @@ class _InicioState extends State<Inicio> {
   }
 
   void _fin() {
-    _registrar();
     setState(() {
       rezando = false;
       actual = Paso(
@@ -1664,38 +1671,24 @@ class _AjustesState extends State<Ajustes> {
               },
             ),
             const SizedBox(height: 18),
-            Text('ROSARIOS REZADOS', style: h3),
-            const SizedBox(height: 6),
-            Text(e.textoRegistro(),
-                style: TextStyle(fontSize: 14, color: cTinta)),
-            if (e.regTotal > 0)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: () async {
-                    final si = await showDialog<bool>(
-                        context: context,
-                        builder: (c) => AlertDialog(
-                              title: const Text('¿Borrar el registro?'),
-                              content: const Text(
-                                  'Se borran los rosarios anotados en este celular.'),
-                              actions: [
-                                TextButton(
-                                    onPressed: () => Navigator.pop(c, false),
-                                    child: const Text('Cancelar')),
-                                TextButton(
-                                    onPressed: () => Navigator.pop(c, true),
-                                    child: const Text('Borrar')),
-                              ],
-                            ));
-                    if (si == true) {
-                      await e.borrarRegistro();
-                      _cambiar(() {});
-                    }
-                  },
-                  child: const Text('Borrar registro'),
-                ),
-              ),
+            Text('ORACIÓN A MARÍA ROSA MÍSTICA', style: h3),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              activeThumbColor: mc,
+              title: const Text('Rezarla al final del Rosario'),
+              subtitle: const Text('Con dos Avemarías y la Salve'),
+              value: e.rosaMistica,
+              onChanged: (v) => _cambiar(() => e.rosaMistica = v),
+            ),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: const Text('Leer la oración'),
+              children: [
+                Text(rosaMisticaLectura,
+                    style: TextStyle(fontSize: 14, height: 1.5, color: cTinta)),
+                const SizedBox(height: 8),
+              ],
+            ),
             const SizedBox(height: 18),
             Text('SANTORAL', style: h3),
             const SizedBox(height: 6),
@@ -1723,7 +1716,7 @@ class _AjustesState extends State<Ajustes> {
             }),
             const SizedBox(height: 18),
             Text('MISTERIOS', style: h3),
-            Row(children: [
+            Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
               const Text('Empezar en el'),
               const SizedBox(width: 10),
               DropdownButton<int>(

@@ -25,7 +25,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.dragUntilVisible(
         find.text('SANTORAL'), find.byType(ListView).last, const Offset(0, -300));
-    expect(find.text('ROSARIOS REZADOS'), findsOneWidget);
+    expect(find.text('ORACIÓN A MARÍA ROSA MÍSTICA'), findsOneWidget);
     expect(find.textContaining('Mañana, '), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
