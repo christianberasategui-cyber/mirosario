@@ -615,7 +615,7 @@ Object.entries(AMPL).forEach(([k,v])=>{REF[k]=Object.assign(REF[k]||{},v)});
 
 
 let conRef=true;
-const AUTORES_ORDEN=['agustin','bernardo','tomas','leon13','ambrosio','gregorio','cipriano','ireneo','damasceno','leon'];
+const AUTORES_ORDEN=['agustin','bernardo','tomas','leon13'];
 // suena la reflexión del autor elegido; si ese autor no escribió sobre el misterio, no suena ninguna
 const elegidas=(serie,m)=>{if(!conRef)return[];const R=REF[serie+'-'+m],a=$('autor')?$('autor').value:'agustin';if(!R||!R[a])return[];const np=st.largo==='breve'?1:R[a].t.split('\n\n').length;return[{t:(st.largo==='breve'?R[a].t.split('\n\n')[0]:R[a].t),a:AUT[a],s:AUT[a]+', '+R[a].s+'. Traducción propia.',au:Array.from({length:np},(_,i)=>serie+'-'+m+'-'+a+'-'+i)}]};
 const refDe=(serie,m)=>elegidas(serie,m)[0]||null;
