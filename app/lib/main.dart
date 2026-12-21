@@ -609,36 +609,41 @@ class _InicioState extends State<Inicio> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
               // todo en una pantalla, sin scroll: la pintura toma el espacio que sobra
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _selectorSerie(x),
-                    const SizedBox(height: 8),
-                    _banner(x),
-                    const SizedBox(height: 8),
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                            border: Border.all(color: cFondo2),
-                            borderRadius: BorderRadius.circular(8),
-                            color: cTarjeta),
-                        child: Center(child: Cuadro(clave: '$serie-$misterio')),
+              child: LayoutBuilder(builder: (ctx, cons) {
+                final altoRecuadro =
+                    (cons.maxHeight * 0.28).clamp(76.0, 150.0).toDouble();
+                return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _selectorSerie(x),
+                      const SizedBox(height: 8),
+                      _banner(x),
+                      const SizedBox(height: 8),
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                              border: Border.all(color: cFondo2),
+                              borderRadius: BorderRadius.circular(8),
+                              color: cTarjeta),
+                          child:
+                              Center(child: Cuadro(clave: '$serie-$misterio')),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    _turno(),
-                    const SizedBox(height: 6),
-                    Row(children: [
-                      _decenas(),
-                      const SizedBox(width: 6),
-                      Expanded(child: _cuentas())
-                    ]),
-                    const SizedBox(height: 8),
-                    SizedBox(height: 150, child: _recuadro()),
-                    const SizedBox(height: 10),
-                    _botones(),
-                  ]),
+                      const SizedBox(height: 8),
+                      _turno(),
+                      const SizedBox(height: 6),
+                      Row(children: [
+                        _decenas(),
+                        const SizedBox(width: 6),
+                        Expanded(child: _cuentas())
+                      ]),
+                      const SizedBox(height: 8),
+                      SizedBox(height: altoRecuadro, child: _recuadro()),
+                      const SizedBox(height: 10),
+                      _botones(),
+                    ]);
+              }),
             ),
           ),
         ]),
@@ -666,7 +671,7 @@ class _InicioState extends State<Inicio> {
   Widget _encabezado(Datos x, int hoy) {
     final diaHoy = x.dia[hoy % 7]; // DIA empieza en domingo
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 10),
+      padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
       child: Row(children: [
         const SizedBox(
             width: 34, height: 34, child: CustomPaint(painter: SolPainter())),
@@ -676,6 +681,8 @@ class _InicioState extends State<Inicio> {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Rosario criollo',
                 style: TextStyle(fontSize: 22, color: cSuave, height: 1.1)),
+            const Text('Recemos juntos',
+                style: TextStyle(fontSize: 13, color: cSuave, height: 1.3)),
           ]),
         ),
         Text(
