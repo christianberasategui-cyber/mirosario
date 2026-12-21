@@ -176,6 +176,16 @@ const descansoTexto = [
   ["Descansen en paz.", "Amén."]
 ];
 
+/// Clave de cada texto fijo; la misma cuenta se hace al generar los audios.
+String fnv(String t) {
+  var h = 0x811c9dc5;
+  for (final c in t.codeUnits) {
+    h ^= c;
+    h = (h * 0x01000193) & 0xffffffff;
+  }
+  return h.toRadixString(16).padLeft(8, '0');
+}
+
 class RosarioApp extends StatelessWidget {
   const RosarioApp({super.key});
 
@@ -906,10 +916,9 @@ class _InicioState extends State<Inicio> {
       if (silencio) {
         await Future.delayed(
             Duration(milliseconds: math.max(2500, paso.texto.length * 55)));
-      } else if (paso.audio != null &&
-          modo != Modo.silencio &&
-          (paso.otraVoz || paso.lado == Lado.grupo) &&
-          await _tocar(paso.audio!, id)) {
+      } else if (modo != Modo.silencio &&
+          _claves(paso) != null &&
+          await _tocar(_genDe(paso), _claves(paso)!, id)) {
         await Future.delayed(const Duration(milliseconds: 300));
       } else {
         await _hablar(paso.texto, paso.lado, otraVoz: paso.otraVoz);
@@ -945,8 +954,20 @@ class _InicioState extends State<Inicio> {
 
   // reproduce los audios grabados con la voz contraria a la guía;
   // devuelve false si no pudo, y entonces habla la voz del teléfono
-  Future<bool> _tocar(List<String> claves, int id) async {
-    final gen = guiaHombre ? 'm' : 'h';
+  String _genDe(Paso p) {
+    final esGuia = p.lado == Lado.guia && !p.otraVoz;
+    return esGuia == guiaHombre ? 'h' : 'm';
+  }
+
+  // reflexión y jaculatorias: Ald o Daniela, la contraria a la guía;
+  // el resto de lo que dice la voz de mujer: Daniela
+  List<String>? _claves(Paso p) {
+    if (p.audio != null && (p.otraVoz || p.lado == Lado.grupo)) return p.audio;
+    if (_genDe(p) == 'm') return ['t-${fnv(p.texto.trim())}'];
+    return null;
+  }
+
+  Future<bool> _tocar(String gen, List<String> claves, int id) async {
     try {
       await reproductor.setPlaybackRate(factorVel);
       for (final c in claves) {
