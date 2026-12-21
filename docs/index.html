@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rosario criollo: prototipo</title>
+<title>Rosario criollo · Recemos juntos</title>
 <meta name="claude:search" content="Prototipo navegable de Rosario criollo, una app para rezar el Rosario a dos voces con los misterios del día, voces que se alternan en cada misterio, un modo sin audio y un rosario dibujado que avanza cuenta por cuenta. Se ve como la pantalla de un celular con la estética del Norte andino: papel recortado, cerros de siete colores y la paleta de tierra y adobe.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alegreya:ital,wght@0,400;0,600;0,800;1,400&family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700;800&family=Encode+Sans+Condensed:wght@600;800&family=Encode+Sans+Semi+Expanded:wght@500;700&family=Grenze+Gotisch:wght@500;700&family=Rosario:wght@400;600&family=EB+Garamond:ital,wght@0,400;0,500;1,500&family=Lora:wght@400;600&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
@@ -269,6 +269,7 @@ body::before,body::after{display:none!important}
 .screen .decenas span{border-color:var(--mc)!important;color:var(--mc)!important}
 .screen .decenas span.on{background:var(--mc)!important;border-color:var(--mc)!important;color:#fff!important}
 .screen .decenas span.ok{border-color:var(--mc)!important;color:var(--mc)!important;opacity:.6}
+#provis[hidden],#vozinfo:empty{display:none!important}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#1967d2"><meta name="apple-mobile-web-app-title" content="Rosario"></head>
 <body>
@@ -318,7 +319,7 @@ body::before,body::after{display:none!important}
           <div class="quien" id="quien">Listo para comenzar</div>
           <div class="txt" id="txt">Elegí cómo rezar y tocá “Recemos juntos”.</div>
         </div>
-        <p class="provis" id="provis">Voz provisoria del dispositivo. La app usa grabaciones de personas reales.</p>
+        <p class="provis" id="provis" hidden></p>
         <div class="play">
           <button id="go">Recemos juntos</button>
           <button id="stop">Detener</button>
@@ -373,7 +374,7 @@ body::before,body::after{display:none!important}
         <button id="tG" aria-pressed="false">Grande</button>
         <button id="tM" aria-pressed="false">Muy grande</button>
       </div>
-      <p class="mini" id="vozinfo">La voz de este prototipo es la del navegador, solo para mostrar el ritmo. En la app final las oraciones van grabadas por personas reales.</p>
+      <p class="mini" id="vozinfo"></p>
     </div>
 
       <button id="compartir" class="btn-compartir" type="button">Compartir Rosario criollo</button><p class="nota" id="compNota" hidden></p>
@@ -382,7 +383,7 @@ body::before,body::after{display:none!important}
     <p><b>Rosario criollo</b> · Recemos juntos</p>
     <p>Desarrollada por Christian Manuel Berasategui, Rosario, Argentina.</p>
     <p>Contacto y sugerencias: christian.berasategui@gmail.com</p>
-    <p class="nota">Oraciones tradicionales. Reflexiones de autores de dominio público. Pinturas de dominio público (Wikimedia Commons); los créditos están abajo. En este prototipo las lecturas bíblicas de los veinte misterios son de la traducción de Félix Torres Amat (1825). Podés rezar con o sin reflexiones y elegir el autor; suena solo la del autor elegido. Las reflexiones son traducciones propias.</p>
+    <p class="nota">Oraciones tradicionales. Reflexiones de autores de dominio público. Pinturas de dominio público (Wikimedia Commons); los créditos están abajo. Las lecturas bíblicas de los veinte misterios son de la traducción de Félix Torres Amat (1825). Podés rezar con o sin reflexiones y elegir el autor; suena solo la del autor elegido. Las reflexiones son traducciones propias.</p>
     <details class="creditos"><summary>Créditos de las pinturas</summary><ol id="creditos"></ol></details>
   </div>
     </details>
@@ -393,7 +394,7 @@ body::before,body::after{display:none!important}
 
 <script>
 // si algo falla en este navegador, se muestra en la pantalla para poder corregirlo
-window.addEventListener('error',e=>{try{const q=document.getElementById('quien'),t=document.getElementById('txt');if(q&&t){q.textContent='Error del prototipo';t.textContent=(e.message||'error')+(e.lineno?' (línea '+e.lineno+')':'')}}catch(x){}});
+window.addEventListener('error',e=>{try{const q=document.getElementById('quien'),t=document.getElementById('txt');if(q&&t){q.textContent='Algo falló';t.textContent=(e.message||'error')+(e.lineno?' (línea '+e.lineno+')':'')}}catch(x){}});
 {
 const $=id=>document.getElementById(id);
 
@@ -599,13 +600,13 @@ function llenarVoces(){
     sel.innerHTML=voces.length?voces.map(v=>`<option value="${v.name.replace(/"/g,'&quot;')}">${v.name.replace(/</g,'&lt;')} · ${v.lang}${puntaje(v)>=100?' · natural':''}</option>`).join(''):'<option>Voz del sistema</option>';
     if(actual)sel.value=actual.name;sel.disabled=!voces.length});
   const nat=voces.some(v=>puntaje(v)>=100);
-  if($('vozinfo'))$('vozinfo').textContent=!voces.length?'Este navegador no lista voces en castellano, así que el prototipo usa la voz del sistema. Si no suena, el texto avanza solo con los tiempos del rezo.':nat?'Usando voces naturales del navegador. Siguen siendo provisorias: en la app final las oraciones van grabadas por personas reales.':'Este navegador solo tiene voces robóticas. En Windows, abrí esta página en Microsoft Edge: trae voces naturales de Argentina (Elena y Tomás). En la app final las oraciones van grabadas por personas reales.';
+  if($('vozinfo'))$('vozinfo').textContent=!voces.length?'Este dispositivo no tiene voz en castellano: el texto avanza solo con los tiempos del rezo.':'';
 }
 cargar();if(synth)synth.onvoiceschanged=cargar;setTimeout(cargar,600);setTimeout(cargar,2000);
 // si el navegador no reproduce la voz (pasa en algunos celulares), el texto sigue avanzando solo
 let vozOk=true;
 const tiempo=p=>Math.max(2000,p.t.length*60);
-const sinVoz=()=>{if(!vozOk)return;vozOk=false;const e=$('provis');if(e){e.style.display='';e.textContent='Este navegador no reproduce la voz, así que el texto avanza solo. Con “Sin audio” avanzás a tu ritmo.'}};
+const sinVoz=()=>{if(!vozOk)return;vozOk=false;const e=$('provis');if(e){e.hidden=false;e.style.display='';e.textContent='Este navegador no reproduce la voz, así que el texto avanza solo. Con “Sin audio” avanzás a tu ritmo.'}};
 const decir=p=>new Promise(res=>{
   const silencio=p.lado==='grupo'&&st.modo==='rez';
   if(!synth||silencio||!vozOk){setTimeout(res,silencio?Math.max(2500,p.t.length*55):tiempo(p));return}
@@ -672,6 +673,9 @@ const JAC=['Oh Jesús mío, perdona nuestros pecados, líbranos del fuego del in
  setLargo(le('largo','completa'));setJac(le('jac','con'));setEsc(+le('esc','0')||0);
 })();
 }
+
+// sin internet: en la web publicada se guarda una copia en el celular
+if('serviceWorker' in navigator && /github\.io$/.test(location.hostname)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 </script>
 </body>
 </html>
