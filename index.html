@@ -289,6 +289,14 @@ body::before,body::after{display:none!important}
 #screen[data-m] .cuentas i.ok{background:color-mix(in srgb,var(--mx) 45%,#fff)!important}
 .screen .play{align-items:center!important;align-self:end!important}
 .screen .play button{height:auto!important;max-height:56px}
+body[data-serie="goz"]{--mx:#1967d2}body[data-serie="lum"]{--mx:#e37400}body[data-serie="dol"]{--mx:#8430ce}body[data-serie="glo"]{--mx:#c5221f}
+body[data-serie] .panel .seg button[aria-pressed=true]{background:color-mix(in srgb,var(--mx) 12%,#fff)!important;color:color-mix(in srgb,var(--mx) 80%,#000)!important;border-color:color-mix(in srgb,var(--mx) 30%,#fff)!important}
+body[data-serie] .panel .refl{border-left-color:var(--mx)!important}
+body[data-serie] .panel input[type=checkbox]{accent-color:var(--mx)}
+body[data-serie] .panel select:focus{outline:2px solid var(--mx);outline-offset:1px}
+body[data-serie] .btn-compartir{color:var(--mx)}body[data-serie] .btn-compartir:hover{background:color-mix(in srgb,var(--mx) 8%,#fff)}
+body[data-serie] .panel h3{color:var(--gc-tinta)}
+body[data-serie] .screen .decenas{color:color-mix(in srgb,var(--mx) 80%,#000)}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#1967d2"><meta name="apple-mobile-web-app-title" content="Rosario"></head>
 <body>
@@ -553,7 +561,7 @@ const ser=$('serie');ser.innerHTML=Object.entries(SETS).map(([k,v])=>`<option va
 const MODOS={rez:'La app dice la parte de la guía y deja el silencio para la tuya.',sil:'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar oración por oración.'};
 function info(){
  const S=SETS[st.serie];
- $('screen').dataset.serie=st.serie;$('screen').dataset.m=st.mist;
+ $('screen').dataset.serie=st.serie;document.body.dataset.serie=st.serie;$('screen').dataset.m=st.mist;
  $('hoyTxt').innerHTML=`Hoy ${DIA[dHoy]}<br>${SETS[HOY].n.toLowerCase()}`;
  const yo=st.modo!=='esc';
  const ini=st.mist%2===1?'la guía':(yo?'vos':'el grupo');const resp=st.mist%2===1?(yo?'vos':'el grupo'):'la guía';
