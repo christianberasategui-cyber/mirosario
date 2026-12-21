@@ -1,0 +1,40 @@
+name: rosario_criollo
+description: "Rosario criollo · Recemos juntos. El rosario a dos voces."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_tts: ^4.0.0
+  shared_preferences: ^2.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/data.json
+    - assets/marco.png
+    - assets/titulo.png
+    - assets/banda.png
+    - assets/pinturas/
+  fonts:
+    - family: Alegreya
+      fonts:
+        - asset: assets/fonts/Alegreya400.ttf
+        - asset: assets/fonts/Alegreya800.ttf
+          weight: 800
+        - asset: assets/fonts/AlegreyaIt.ttf
+          style: italic
+    - family: AlegreyaSans
+      fonts:
+        - asset: assets/fonts/Sans400.ttf
+        - asset: assets/fonts/Sans700.ttf
+          weight: 700

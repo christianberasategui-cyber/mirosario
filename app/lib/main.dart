@@ -1,0 +1,916 @@
+// Rosario criollo · Recemos juntos
+// Desarrollada por Christian Manuel Berasategui (christian.berasategui@gmail.com)
+//
+// Versión de prueba: las oraciones suenan con el motor de voz del teléfono.
+// En la versión final se reemplazan por grabaciones de personas reales.
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+// ---------------------------------------------------------------- colores
+const cFondo = Color(0xFFF4F1EA);
+const cFondo2 = Color(0xFFE6D5B8);
+const cTinta = Color(0xFF4A3525);
+const cSuave = Color(0xFF7A5643);
+const cTarjeta = Color(0xFFFBF9F4);
+const cRojo = Color(0xFFC83E37);
+const cOro = Color(0xFFD98A1C);
+const cBoton = Color(0xFFA45A3D);
+const cMarco = Color(0xFFC97A4A);
+const cVerde = Color(0xFF2E6F65);
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const RosarioApp());
+}
+
+class RosarioApp extends StatelessWidget {
+  const RosarioApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Rosario criollo',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: cFondo,
+        colorScheme: ColorScheme.fromSeed(seedColor: cBoton, surface: cFondo),
+        fontFamily: 'AlegreyaSans',
+      ),
+      home: const Inicio(),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- datos
+class Datos {
+  final Map<String, dynamic> sets;
+  final List<String> pn, ave, gl, cruz, pesame, salve, ord, dia;
+  final Map<String, dynamic> lect, ref, pint;
+  final Map<String, String> aut;
+
+  Datos(Map<String, dynamic> j)
+      : sets = Map<String, dynamic>.from(j['SETS']),
+        pn = List<String>.from(j['PN']),
+        ave = List<String>.from(j['AVE']),
+        gl = List<String>.from(j['GL']),
+        cruz = List<String>.from(j['CRUZ']),
+        pesame = List<String>.from(j['PESAME']),
+        salve = List<String>.from(j['SALVE']),
+        ord = List<String>.from(j['ORD']),
+        dia = List<String>.from(j['DIA']),
+        lect = Map<String, dynamic>.from(j['LECT']),
+        ref = Map<String, dynamic>.from(j['REF']),
+        pint = Map<String, dynamic>.from(j['PINT']),
+        aut = Map<String, String>.from(j['AUT']);
+
+  static const series = ['goz', 'lum', 'dol', 'glo'];
+
+  // DateTime.weekday: 1 lunes ... 7 domingo
+  static String serieDelDia(int weekday) =>
+      const {1: 'goz', 2: 'dol', 3: 'glo', 4: 'lum', 5: 'dol', 6: 'goz', 7: 'glo'}[weekday]!;
+
+  String nombreSerie(String s) => sets[s]['n'] as String;
+  String diasSerie(String s) => sets[s]['d'] as String;
+  String singular(String s) => sets[s]['sg'] as String;
+  String misterio(String s, int n) => (sets[s]['it'] as List)[n - 1] as String;
+  String titulo(String s, int n) => '${ord[n]} misterio ${singular(s)}';
+
+  List<String>? lectura(String s, int n) {
+    if (s != 'goz') return null;
+    final l = lect['$n'];
+    return l == null ? null : List<String>.from(l);
+  }
+
+  /// Reflexión del misterio: solo la del autor elegido. Si ese autor no escribió sobre el misterio, no hay.
+  ({String texto, String fuente, String autor})? reflexion(String s, int n, String autor) {
+    final r = ref['$s-$n'];
+    if (r == null) return null;
+    final m = Map<String, dynamic>.from(r);
+    if (!m.containsKey(autor)) return null;
+    final v = Map<String, dynamic>.from(m[autor]);
+    return (texto: v['t'] as String, fuente: v['s'] as String, autor: aut[autor] ?? autor);
+  }
+
+  static const ordenAutores = [
+    'agustin',
+    'bernardo',
+    'tomas',
+    'leon13',
+    'ambrosio',
+    'gregorio',
+    'cipriano',
+    'ireneo',
+    'damasceno',
+    'leon'
+  ];
+  List<String> get autores => [
+        for (final a in ordenAutores)
+          if (aut.containsKey(a)) a
+      ];
+
+  List<dynamic> pintura(String s, int n) => List<dynamic>.from(pint['$s-$n']);
+}
+
+// ---------------------------------------------------------------- pasos del rezo
+enum Lado { guia, grupo }
+
+class Paso {
+  final String texto, quien;
+  final Lado lado;
+  final int misterio; // 0 inicio, 1-5 misterios, 6 Salve
+  final int cuenta; // -1 sin cuenta, 0 Padrenuestro, 1-10 Avemarías, 11 Gloria
+  const Paso(this.texto, this.quien, this.lado, this.misterio, this.cuenta);
+}
+
+enum Modo { escuchar, rezar, silencio }
+
+// ---------------------------------------------------------------- pantalla principal
+class Inicio extends StatefulWidget {
+  const Inicio({super.key});
+  @override
+  State<Inicio> createState() => _InicioState();
+}
+
+class _InicioState extends State<Inicio> {
+  Datos? d;
+  final tts = FlutterTts();
+  List<Map<String, String>> voces = [];
+
+  // ajustes
+  late String serie;
+  int desde = 1;
+  Modo modo = Modo.escuchar;
+  bool guiaHombre = true;
+  bool inicioYSalve = true;
+  bool conReflexion = true;
+  String autor = 'agustin';
+  String? vozGuia, vozGrupo;
+
+  // estado del rezo
+  int misterio = 1;
+  bool rezando = false;
+  int corrida = 0;
+  List<Paso> cola = [];
+  int pos = 0;
+  Paso? actual;
+  final Set<int> decenasHechas = {};
+  int cuentaActual = -2;
+
+  @override
+  void initState() {
+    super.initState();
+    serie = Datos.serieDelDia(DateTime.now().weekday);
+    _cargar();
+  }
+
+  Future<void> _cargar() async {
+    final j = jsonDecode(await rootBundle.loadString('assets/data.json'));
+    final p = await SharedPreferences.getInstance();
+    setState(() {
+      d = Datos(j);
+      autor = p.getString('autor') ?? 'agustin';
+      guiaHombre = p.getBool('guiaHombre') ?? true;
+      inicioYSalve = p.getBool('inicioYSalve') ?? true;
+      conReflexion = p.getBool('conReflexion') ?? true;
+      modo = Modo.values[p.getInt('modo') ?? 0];
+      vozGuia = p.getString('vozGuia');
+      vozGrupo = p.getString('vozGrupo');
+    });
+    await _prepararVoz();
+  }
+
+  Future<void> _guardar() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString('autor', autor);
+    await p.setBool('guiaHombre', guiaHombre);
+    await p.setBool('inicioYSalve', inicioYSalve);
+    await p.setBool('conReflexion', conReflexion);
+    await p.setInt('modo', modo.index);
+    if (vozGuia != null) await p.setString('vozGuia', vozGuia!);
+    if (vozGrupo != null) await p.setString('vozGrupo', vozGrupo!);
+  }
+
+  // ------------------------------------------------ voz del teléfono
+  Future<void> _prepararVoz() async {
+    try {
+      await tts.awaitSpeakCompletion(true);
+      for (final l in ['es-AR', 'es-US', 'es-419', 'es-ES']) {
+        final ok = await tts.isLanguageAvailable(l);
+        if (ok == true) {
+          await tts.setLanguage(l);
+          break;
+        }
+      }
+      final lista = await tts.getVoices;
+      final vs = <Map<String, String>>[];
+      if (lista is List) {
+        for (final v in lista) {
+          final m = Map<String, dynamic>.from(v as Map);
+          final loc = (m['locale'] ?? '').toString();
+          if (loc.toLowerCase().startsWith('es')) {
+            vs.add({'name': m['name'].toString(), 'locale': loc});
+          }
+        }
+      }
+      int puntaje(Map<String, String> v) {
+        var s = 0;
+        final l = v['locale']!.replaceAll('_', '-').toLowerCase();
+        if (l == 'es-ar') s += 30;
+        if (l == 'es-us' || l == 'es-419') s += 15;
+        if (!v['name']!.contains('network')) s += 5; // las locales no dependen de internet
+        return s;
+      }
+
+      vs.sort((a, b) => puntaje(b).compareTo(puntaje(a)));
+      setState(() {
+        voces = vs;
+        if (vs.isNotEmpty) {
+          vozGuia ??= vs.first['name'];
+          vozGrupo ??= vs.length > 1 ? vs[1]['name'] : vs.first['name'];
+        }
+      });
+    } catch (_) {
+      // sin motor de voz: el rezo avanza igual con los tiempos de cada oración
+    }
+  }
+
+  Map<String, String>? _voz(String? nombre) {
+    if (nombre == null) return null;
+    for (final v in voces) {
+      if (v['name'] == nombre) return v;
+    }
+    return null;
+  }
+
+  Future<void> _hablar(String texto, Lado lado) async {
+    final esGuia = lado == Lado.guia;
+    final v = _voz(esGuia ? vozGuia : vozGrupo);
+    try {
+      if (v != null) await tts.setVoice({'name': v['name']!, 'locale': v['locale']!});
+      // si las dos partes usan la misma voz, se distinguen apenas con el tono
+      final misma = vozGuia == vozGrupo;
+      await tts.setPitch(misma ? (esGuia ? 1.0 : 0.88) : 1.0);
+      await tts.setSpeechRate(esGuia ? 0.47 : 0.45);
+      final r = await tts.speak(texto);
+      if (r != 1) await Future.delayed(_tiempo(texto));
+    } catch (_) {
+      await Future.delayed(_tiempo(texto));
+    }
+  }
+
+  Duration _tiempo(String t) => Duration(milliseconds: math.max(2000, t.length * 60));
+
+  // ------------------------------------------------ armado del rezo
+  List<Paso> _pasos() {
+    final x = d!;
+    final p = <Paso>[];
+    final tuyo = modo != Modo.escuchar;
+    String lab(Lado l) =>
+        l == Lado.guia ? (guiaHombre ? 'Guía · hombre' : 'Guía · mujer') : (tuyo ? 'Te toca a vos' : 'Todos');
+    void par(List<String> o, int m, int b, bool iniciaGuia) {
+      final a = iniciaGuia ? Lado.guia : Lado.grupo;
+      final z = iniciaGuia ? Lado.grupo : Lado.guia;
+      p.add(Paso(o[0], lab(a), a, m, b));
+      p.add(Paso(o[1], lab(z), z, m, b));
+    }
+
+    if (inicioYSalve) {
+      par(x.cruz, 0, -1, true);
+      par(x.pesame, 0, -1, true);
+      par(x.pn, 0, 0, true);
+      for (var i = 0; i < 3; i++) {
+        par(x.ave, 0, i + 1, true);
+      }
+    }
+    for (var m = desde; m <= 5; m++) {
+      final iniciaGuia = m % 2 == 1; // se alternan en cada misterio
+      final it = x.misterio(serie, m);
+      final tit = x.titulo(serie, m);
+      p.add(Paso('$tit: ${it[0].toLowerCase()}${it.substring(1)}.', 'Anuncio', Lado.guia, m, -1));
+      final l = x.lectura(serie, m);
+      if (l != null) p.add(Paso(l[1], l[0], Lado.guia, m, -1));
+      final r = conReflexion ? x.reflexion(serie, m, autor) : null;
+      if (r != null) p.add(Paso(r.texto, 'Reflexión · ${r.autor}', Lado.guia, m, -1));
+      par(x.pn, m, 0, iniciaGuia);
+      for (var i = 1; i <= 10; i++) {
+        par(x.ave, m, i, iniciaGuia);
+      }
+      par(x.gl, m, 11, iniciaGuia);
+    }
+    if (inicioYSalve) par(x.salve, 6, -1, true);
+    return p;
+  }
+
+  void _mostrar(Paso p) {
+    setState(() {
+      actual = p;
+      if (p.misterio >= 1 && p.misterio <= 5) {
+        for (var k = desde; k < p.misterio; k++) {
+          decenasHechas.add(k);
+        }
+        misterio = p.misterio;
+      }
+      if (p.misterio == 6) {
+        for (var k = desde; k <= 5; k++) {
+          decenasHechas.add(k);
+        }
+      }
+      cuentaActual = p.cuenta;
+    });
+  }
+
+  Future<void> _empezar() async {
+    if (modo == Modo.silencio) {
+      if (!rezando) {
+        setState(() {
+          rezando = true;
+          cola = _pasos();
+          pos = 0;
+          decenasHechas.clear();
+        });
+      }
+      _avanzar();
+      return;
+    }
+    final id = ++corrida;
+    setState(() {
+      rezando = true;
+      decenasHechas.clear();
+    });
+    final p = _pasos();
+    for (final paso in p) {
+      if (id != corrida) return;
+      _mostrar(paso);
+      final silencio = paso.lado == Lado.grupo && modo == Modo.rezar;
+      if (silencio) {
+        await Future.delayed(Duration(milliseconds: math.max(2500, paso.texto.length * 55)));
+      } else {
+        await _hablar(paso.texto, paso.lado);
+        await Future.delayed(const Duration(milliseconds: 300));
+      }
+    }
+    if (id == corrida) _fin();
+  }
+
+  void _avanzar() {
+    if (pos >= cola.length) {
+      _fin();
+      return;
+    }
+    _mostrar(cola[pos++]);
+  }
+
+  void _fin() {
+    setState(() {
+      rezando = false;
+      actual = Paso(
+          'Rezaste los cinco misterios ${d!.nombreSerie(serie).toLowerCase()}.', 'Fin del rosario', Lado.guia, 6, -1);
+      for (var k = desde; k <= 5; k++) {
+        decenasHechas.add(k);
+      }
+      cuentaActual = -2;
+    });
+  }
+
+  Future<void> _detener() async {
+    corrida++;
+    try {
+      await tts.stop();
+    } catch (_) {}
+    setState(() {
+      rezando = false;
+      actual = null;
+      decenasHechas.clear();
+      cuentaActual = -2;
+      misterio = desde;
+    });
+  }
+
+  @override
+  void dispose() {
+    tts.stop();
+    super.dispose();
+  }
+
+  // ------------------------------------------------ interfaz
+  @override
+  Widget build(BuildContext context) {
+    final x = d;
+    if (x == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator(color: cBoton)));
+    }
+    final hoy = DateTime.now().weekday;
+    return Scaffold(
+      body: SafeArea(
+        child: Column(children: [
+          _encabezado(x, hoy),
+          const Banda(),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              // todo en una pantalla, sin scroll: la pintura toma el espacio que sobra
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _selectorSerie(x),
+                const SizedBox(height: 8),
+                Expanded(child: Center(child: Cuadro(clave: '$serie-$misterio'))),
+                const SizedBox(height: 8),
+                Text(x.titulo(serie, misterio),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontFamily: 'Alegreya', fontWeight: FontWeight.w800, fontSize: 23, color: cTinta, height: 1.1)),
+                Text('${x.misterio(serie, misterio)} · ${x.diasSerie(serie)}',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: cSuave)),
+                const SizedBox(height: 6),
+                _turno(),
+                const SizedBox(height: 6),
+                Row(children: [_decenas(), const SizedBox(width: 6), Expanded(child: _cuentas())]),
+                const SizedBox(height: 8),
+                SizedBox(height: 150, child: _recuadro()),
+                const SizedBox(height: 10),
+                _botones(),
+              ]),
+            ),
+          ),
+          const Banda(),
+        ]),
+      ),
+    );
+  }
+
+  Widget _encabezado(Datos x, int hoy) {
+    final diaHoy = x.dia[hoy % 7]; // DIA empieza en domingo
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 10),
+      child: Row(children: [
+        const SizedBox(width: 34, height: 34, child: CustomPaint(painter: SolPainter())),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Image.asset('assets/titulo.png', height: 28, fit: BoxFit.contain, alignment: Alignment.centerLeft),
+            const SizedBox(height: 3),
+            Text('RECEMOS JUNTOS',
+                style: TextStyle(fontSize: 11, letterSpacing: 2.4, color: cTinta.withValues(alpha: 0.75))),
+          ]),
+        ),
+        Text('Hoy $diaHoy\n${x.nombreSerie(Datos.serieDelDia(hoy)).toLowerCase()}',
+            textAlign: TextAlign.right, style: const TextStyle(fontSize: 12, color: cTinta, height: 1.25)),
+        IconButton(
+          tooltip: 'Ajustes',
+          icon: const Icon(Icons.tune, color: cTinta),
+          onPressed: _abrirAjustes,
+        ),
+      ]),
+    );
+  }
+
+  Widget _selectorSerie(Datos x) {
+    final hoy = Datos.serieDelDia(DateTime.now().weekday);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration:
+          BoxDecoration(color: cTarjeta, border: Border.all(color: cFondo2), borderRadius: BorderRadius.circular(12)),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: serie,
+          isExpanded: true,
+          isDense: true,
+          style: const TextStyle(fontFamily: 'AlegreyaSans', fontSize: 15, color: cTinta),
+          items: [
+            for (final s in Datos.series)
+              DropdownMenuItem(
+                  value: s, child: Text('${x.nombreSerie(s)} · ${x.diasSerie(s)}${s == hoy ? ' (hoy)' : ''}')),
+          ],
+          onChanged: (v) {
+            if (v == null) return;
+            _detener();
+            setState(() {
+              serie = v;
+              misterio = desde;
+            });
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _turno() {
+    final tuyo = modo != Modo.escuchar;
+    final ini = misterio % 2 == 1 ? 'la guía' : (tuyo ? 'vos' : 'el grupo');
+    final resp = misterio % 2 == 1 ? (tuyo ? 'vos' : 'el grupo') : 'la guía';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(color: cFondo2, borderRadius: BorderRadius.circular(10)),
+      child: Text.rich(TextSpan(style: const TextStyle(fontSize: 14, color: cSuave), children: [
+        TextSpan(text: 'En el $misterio° misterio inicia '),
+        TextSpan(text: ini, style: const TextStyle(color: cRojo, fontWeight: FontWeight.w700)),
+        const TextSpan(text: ' y responde '),
+        TextSpan(text: resp, style: const TextStyle(color: cRojo, fontWeight: FontWeight.w700)),
+        const TextSpan(text: '.'),
+      ])),
+    );
+  }
+
+  Widget _decenas() {
+    return Row(children: [
+      for (var i = 1; i <= 5; i++)
+        Padding(
+          padding: const EdgeInsets.only(right: 4),
+          child: Container(
+            width: 24,
+            height: 24,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: (rezando && i == misterio) ? cOro : null,
+              border: Border.all(
+                  width: 1.5, color: decenasHechas.contains(i) ? cRojo : ((rezando && i == misterio) ? cOro : cFondo2)),
+            ),
+            child: Text('$i',
+                style: TextStyle(
+                    fontWeight: FontWeight.w700, fontSize: 13, color: decenasHechas.contains(i) ? cRojo : cTinta)),
+          ),
+        ),
+    ]);
+  }
+
+  Widget _cuentas() {
+    final enMisterio = actual != null && actual!.misterio >= 1 && actual!.misterio <= 5;
+    final c = enMisterio ? cuentaActual : -2;
+    Widget cuenta(int i, double t) {
+      var col = cBoton;
+      if (c >= 0 && i < c) col = cRojo;
+      if (i == c) col = cOro;
+      final tam = i == c ? t * 1.22 : t;
+      return Padding(
+        padding: const EdgeInsets.only(right: 3),
+        child: Container(
+          width: tam,
+          height: tam,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+                center: const Alignment(-0.3, -0.4), radius: 0.9, colors: [Color.lerp(col, Colors.white, .45)!, col]),
+          ),
+        ),
+      );
+    }
+
+    return Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+      const Padding(padding: EdgeInsets.only(right: 2), child: Icon(Icons.add, size: 16, color: cBoton)),
+      cuenta(0, 14),
+      for (var i = 1; i <= 10; i++) cuenta(i, 10),
+      cuenta(11, 14),
+    ]);
+  }
+
+  Widget _recuadro() {
+    final p = actual;
+    final tuyo = p != null && p.lado == Lado.grupo && modo != Modo.escuchar && rezando;
+    return GestureDetector(
+      onTap: () {
+        if (modo == Modo.silencio && rezando) _avanzar();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        decoration: BoxDecoration(
+          color: cTarjeta,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: tuyo ? cOro : cFondo2, width: tuyo ? 3 : 1),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text((p?.quien ?? 'Listo para comenzar').toUpperCase(),
+              style: const TextStyle(fontSize: 11.5, letterSpacing: 2.2, fontWeight: FontWeight.w700, color: cRojo)),
+          const SizedBox(height: 6),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Text(p?.texto ?? 'Elegí cómo rezar en Ajustes y tocá “Recemos juntos”.',
+                  style: const TextStyle(fontFamily: 'Alegreya', fontSize: 17.5, height: 1.42, color: cTinta)),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _botones() {
+    String etiqueta;
+    if (modo == Modo.silencio) {
+      etiqueta = !rezando ? 'Recemos juntos' : (pos >= cola.length ? 'Terminar' : 'Siguiente');
+    } else {
+      etiqueta = rezando ? 'Rezando…' : 'Recemos juntos';
+    }
+    return Row(children: [
+      Expanded(
+        child: FilledButton(
+          style: FilledButton.styleFrom(
+              backgroundColor: cBoton,
+              minimumSize: const Size.fromHeight(48),
+              shape: const BeveledRectangleBorder(),
+              textStyle: const TextStyle(fontFamily: 'AlegreyaSans', fontWeight: FontWeight.w700, fontSize: 17)),
+          onPressed: (rezando && modo != Modo.silencio) ? null : _empezar,
+          child: Text(etiqueta),
+        ),
+      ),
+      const SizedBox(width: 10),
+      OutlinedButton(
+        style: OutlinedButton.styleFrom(
+            foregroundColor: cTinta,
+            minimumSize: const Size(110, 48),
+            side: const BorderSide(color: cFondo2, width: 1.5),
+            shape: const BeveledRectangleBorder(),
+            textStyle: const TextStyle(fontFamily: 'AlegreyaSans', fontWeight: FontWeight.w700, fontSize: 17)),
+        onPressed: _detener,
+        child: const Text('Detener'),
+      ),
+    ]);
+  }
+
+  Future<void> _abrirAjustes() async {
+    await _detener();
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => Ajustes(estado: this)));
+    await _guardar();
+    setState(() => misterio = desde);
+  }
+
+  void refrescar(VoidCallback f) => setState(f);
+
+  Future<void> probarVoz(String? nombre) async {
+    try {
+      await tts.stop();
+      final v = _voz(nombre);
+      if (v != null) await tts.setVoice({'name': v['name']!, 'locale': v['locale']!});
+      await tts.setPitch(1.0);
+      await tts.speak('Dios te salve, María, llena eres de gracia, el Señor es contigo.');
+    } catch (_) {}
+  }
+}
+
+// ---------------------------------------------------------------- ajustes
+class Ajustes extends StatefulWidget {
+  final _InicioState estado;
+  const Ajustes({super.key, required this.estado});
+  @override
+  State<Ajustes> createState() => _AjustesState();
+}
+
+class _AjustesState extends State<Ajustes> {
+  _InicioState get e => widget.estado;
+
+  void _cambiar(VoidCallback f) {
+    e.refrescar(f);
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final x = e.d!;
+    const h3 = TextStyle(fontSize: 12, letterSpacing: 2.2, fontWeight: FontWeight.w700, color: cBoton);
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: cFondo,
+        foregroundColor: cTinta,
+        title: const Text('Ajustes del rezo', style: TextStyle(fontFamily: 'Alegreya', fontWeight: FontWeight.w800)),
+      ),
+      body: ListView(padding: const EdgeInsets.all(18), children: [
+        const Text('CÓMO REZAR', style: h3),
+        const SizedBox(height: 8),
+        SegmentedButton<Modo>(
+          segments: const [
+            ButtonSegment(value: Modo.escuchar, label: Text('Escuchar')),
+            ButtonSegment(value: Modo.rezar, label: Text('Rezo con la app')),
+            ButtonSegment(value: Modo.silencio, label: Text('Sin audio')),
+          ],
+          selected: {e.modo},
+          onSelectionChanged: (s) => _cambiar(() => e.modo = s.first),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          {
+            Modo.escuchar: 'La app hace las dos voces: la guía y el grupo.',
+            Modo.rezar: 'La app dice la parte de la guía y deja el silencio para la tuya.',
+            Modo.silencio: 'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar.',
+          }[e.modo]!,
+          style: const TextStyle(color: cSuave),
+        ),
+        const SizedBox(height: 18),
+        const Text('VOZ GUÍA', style: h3),
+        const SizedBox(height: 8),
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: true, label: Text('Guía hombre')),
+            ButtonSegment(value: false, label: Text('Guía mujer')),
+          ],
+          selected: {e.guiaHombre},
+          onSelectionChanged: (s) => _cambiar(() => e.guiaHombre = s.first),
+        ),
+        const SizedBox(height: 12),
+        if (e.voces.isEmpty)
+          const Text(
+              'El teléfono no tiene voces en castellano instaladas. Instalá el idioma español en Ajustes > Salida de texto a voz. Mientras tanto el rezo avanza con el texto.',
+              style: TextStyle(color: cSuave))
+        else ...[
+          _vozFila('Voz de la guía', e.vozGuia, (v) => _cambiar(() => e.vozGuia = v)),
+          const SizedBox(height: 8),
+          _vozFila('Voz del grupo', e.vozGrupo, (v) => _cambiar(() => e.vozGrupo = v)),
+          const SizedBox(height: 6),
+          const Text('Voces del teléfono, provisorias. En la app final las oraciones van grabadas por personas reales.',
+              style: TextStyle(color: cSuave, fontSize: 13)),
+        ],
+        const SizedBox(height: 18),
+        const Text('MISTERIOS', style: h3),
+        Row(children: [
+          const Text('Empezar en el'),
+          const SizedBox(width: 10),
+          DropdownButton<int>(
+            value: e.desde,
+            items: [for (var i = 1; i <= 5; i++) DropdownMenuItem(value: i, child: Text('$i°'))],
+            onChanged: (v) => _cambiar(() => e.desde = v ?? 1),
+          ),
+          const Text(' misterio'),
+        ]),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          activeThumbColor: cBoton,
+          title: const Text('Inicio y Salve final'),
+          subtitle: const Text('Señal de la cruz, Pésame, Padrenuestro y tres Avemarías al comenzar'),
+          value: e.inicioYSalve,
+          onChanged: (v) => _cambiar(() => e.inicioYSalve = v),
+        ),
+        const SizedBox(height: 12),
+        const Text('REFLEXIONES', style: h3),
+        const SizedBox(height: 8),
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: true, label: Text('Con reflexiones')),
+            ButtonSegment(value: false, label: Text('Sin reflexiones')),
+          ],
+          selected: {e.conReflexion},
+          onSelectionChanged: (s) => _cambiar(() => e.conReflexion = s.first),
+        ),
+        if (e.conReflexion) ...[
+          const SizedBox(height: 8),
+          DropdownButton<String>(
+            value: x.autores.contains(e.autor) ? e.autor : x.autores.first,
+            isExpanded: true,
+            items: [for (final a in x.autores) DropdownMenuItem(value: a, child: Text(x.aut[a]!))],
+            onChanged: (v) => _cambiar(() => e.autor = v ?? 'agustin'),
+          ),
+          const Text(
+              'Suena solo la reflexión del autor elegido. Si no escribió sobre un misterio, ese misterio va sin reflexión.',
+              style: TextStyle(color: cSuave, fontSize: 13)),
+        ],
+        const SizedBox(height: 24),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.info_outline),
+          label: const Text('Acerca de'),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => Acerca(datos: x))),
+        ),
+      ]),
+    );
+  }
+
+  Widget _vozFila(String titulo, String? valor, ValueChanged<String?> cambiar) {
+    final nombres = e.voces.map((v) => v['name']!).toList();
+    return Row(children: [
+      Expanded(
+        child: DropdownButtonFormField<String>(
+          initialValue: nombres.contains(valor) ? valor : null,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: titulo),
+          items: [
+            for (final v in e.voces)
+              DropdownMenuItem(
+                  value: v['name'], child: Text('${v['name']} · ${v['locale']}', overflow: TextOverflow.ellipsis)),
+          ],
+          onChanged: cambiar,
+        ),
+      ),
+      TextButton(onPressed: () => e.probarVoz(valor), child: const Text('Probar')),
+    ]);
+  }
+}
+
+// ---------------------------------------------------------------- acerca de
+class Acerca extends StatelessWidget {
+  final Datos datos;
+  const Acerca({super.key, required this.datos});
+
+  @override
+  Widget build(BuildContext context) {
+    final nombres = {'goz': 'Gozosos', 'lum': 'Luminosos', 'dol': 'Dolorosos', 'glo': 'Gloriosos'};
+    return Scaffold(
+      appBar: AppBar(backgroundColor: cFondo, foregroundColor: cTinta, title: const Text('Acerca de')),
+      body: ListView(padding: const EdgeInsets.all(18), children: [
+        const Text('Rosario criollo · Recemos juntos',
+            style: TextStyle(fontFamily: 'Alegreya', fontWeight: FontWeight.w800, fontSize: 22, color: cTinta)),
+        const SizedBox(height: 8),
+        const Text('Desarrollada por Christian Manuel Berasategui, Rosario, Argentina.'),
+        const SelectableText('Contacto y sugerencias: christian.berasategui@gmail.com'),
+        const SizedBox(height: 12),
+        const Text(
+            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público o con licencia libre.',
+            style: TextStyle(color: cSuave)),
+        const SizedBox(height: 18),
+        const Text('CRÉDITOS DE LAS PINTURAS',
+            style: TextStyle(fontSize: 12, letterSpacing: 2.2, fontWeight: FontWeight.w700, color: cBoton)),
+        const SizedBox(height: 6),
+        for (final s in Datos.series)
+          for (var n = 1; n <= 5; n++)
+            Builder(builder: (_) {
+              final p = datos.pintura(s, n);
+              final det = [p[1], p[2], p[3], p[5]].where((v) => v.toString().isNotEmpty).join(' · ');
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: SelectableText('${nombres[s]} $n: ${p[0]}${det.isEmpty ? '' : ' · $det'}\n${p[4]}',
+                    style: const TextStyle(fontSize: 13, color: cTinta)),
+              );
+            }),
+        const SizedBox(height: 12),
+        const Text('Tipografía Alegreya (SIL Open Font License).', style: TextStyle(fontSize: 12, color: cSuave)),
+      ]),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- piezas visuales
+class Cuadro extends StatelessWidget {
+  final String clave;
+  const Cuadro({super.key, required this.clave});
+
+  @override
+  Widget build(BuildContext context) {
+    return AspectRatio(
+      aspectRatio: 400 / 470,
+      child: LayoutBuilder(builder: (context, c) {
+        final w = c.maxWidth, h = c.maxHeight;
+        return Stack(children: [
+          Positioned(
+            left: w * .16,
+            right: w * .16,
+            top: h * .149,
+            bottom: h * .149,
+            child: Container(
+              color: cTinta,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 350),
+                child: Image.asset('assets/pinturas/$clave.jpg',
+                    key: ValueKey(clave), fit: BoxFit.contain, width: double.infinity, height: double.infinity),
+              ),
+            ),
+          ),
+          Positioned.fill(child: IgnorePointer(child: Image.asset('assets/marco.png', fit: BoxFit.fill))),
+        ]);
+      }),
+    );
+  }
+}
+
+class Banda extends StatelessWidget {
+  const Banda({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 30,
+      decoration: const BoxDecoration(
+        image:
+            DecorationImage(image: AssetImage('assets/banda.png'), repeat: ImageRepeat.repeatX, fit: BoxFit.fitHeight),
+      ),
+    );
+  }
+}
+
+/// Sol de cuentas: el ícono de la app.
+class SolPainter extends CustomPainter {
+  const SolPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.width / 100;
+    canvas.scale(k);
+    const cx = 50.0, cy = 40.0, r = 14.0, rr = 28.0;
+    canvas.drawCircle(const Offset(cx, cy), r, Paint()..color = cOro);
+    final p2 = Paint()..color = cRojo;
+    for (var i = 0; i < 12; i++) {
+      final a = i * math.pi / 6 - math.pi / 2;
+      canvas.drawCircle(Offset(cx + rr * math.cos(a), cy + rr * math.sin(a)), i % 3 == 0 ? 5 : 4, p2);
+    }
+    final p3 = Paint()..color = cVerde;
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(const Rect.fromLTWH(cx - 3, cy + rr + 6, 6, 18), const Radius.circular(2)), p3);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(const Rect.fromLTWH(cx - 9, cy + rr + 11, 18, 5), const Radius.circular(2)), p3);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
