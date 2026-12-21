@@ -1008,7 +1008,10 @@ class _InicioState extends State<Inicio> {
   }
 
   static const textoOrigen =
-      'El Rosario de la Virgen María es una oración querida por los santos y recomendada por la Iglesia. Se difundió en Occidente durante el segundo milenio como una forma popular de la Liturgia de las Horas. En el siglo X la liturgia era en latín, y en los monasterios los monjes recitaban o cantaban en el coro los 150 salmos de David. Los laicos que no sabían latín los reemplazaban por 150 Padrenuestros y, desde el siglo XII, por 150 Avemarías: el Salterio de María. En el siglo XIV se ordenó en decenas, cada una con su Padrenuestro, y en el XV el dominico Alano de Rupe difundió los quince misterios y el nombre de Rosario. San Pío V fijó su forma en 1569, y en 2002 se sumaron los misterios luminosos.';
+      'El Rosario de la Virgen María es una oración querida por los santos y recomendada por la Iglesia. Se difundió en Occidente durante el segundo milenio como una forma popular de la Liturgia de las Horas.';
+
+  static const historiaRosario =
+      'El Rosario de la Virgen María es una oración querida por los santos y recomendada por la Iglesia. Se difundió en Occidente durante el segundo milenio como una forma popular de la Liturgia de las Horas.\n\nEn el siglo X la liturgia era en latín, y en los monasterios los monjes recitaban o cantaban en el coro los 150 salmos de David. Los hermanos legos, que en general no sabían leer, y los laicos devotos rezaban en su lugar 150 Padrenuestros, y los contaban con una cuerda con nudos.\n\nA comienzos del siglo XII se hizo popular la primera parte del Avemaría, formada por el saludo del ángel y la bendición de Isabel. Los 150 Padrenuestros dejaron su lugar a 150 Avemarías, y ese conjunto se llamó Salterio de María.\n\nEn la segunda mitad del siglo XIV, el cartujo Enrique de Kalkar (1328-1408), de Colonia, dividió las 150 Avemarías en 15 decenas, cada una precedida por un Padrenuestro. Hacia 1410 otro cartujo, Domingo de Prusia (1384-1460), de Tréveris, propuso una versión de 50 Avemarías, cada una con un breve pensamiento bíblico después del nombre de Jesús.\n\nMás tarde el dominico Alano de Rupe (1428-1475) reunió estos aportes: fijó quince misterios, uno por decena, y fundó cofradías para difundir la oración. En esa época empezó a llamarse Rosario de la bienaventurada Virgen María.\n\nA fines del siglo XV se fue formando la segunda parte del Avemaría, el «Santa María, Madre de Dios», que terminó unida al saludo del ángel en una sola oración. Con la reforma litúrgica de 1568 el Avemaría se extendió a toda la Iglesia, al pedirse que antes de cada hora del Breviario se rezaran en silencio un Padrenuestro y un Avemaría.\n\nEn 1569 san Pío V describió la forma del Rosario en la bula Consueverunt Romani Pontifices: el saludo del ángel repetido 150 veces, tantas como los salmos de David, con el Padrenuestro entre cada decena y la meditación de la vida de Jesucristo. Desde entonces se rezó de manera uniforme y se difundió por todas partes.\n\nEn 1572 el mismo Papa instituyó la fiesta de Nuestra Señora de las Victorias, el primer domingo de octubre, en recuerdo de la victoria de Lepanto (7 de octubre de 1571), que se atribuyó al rezo del Rosario. Gregorio XIII la llamó fiesta de Nuestra Señora del Rosario; con el tiempo pasó al 7 de octubre, y todo ese mes quedó dedicado al Rosario.\n\nEn Lourdes (1858) y en Fátima (1917) la Virgen rezó el Rosario con los videntes, y la devoción tomó nuevo impulso. En 2002 la carta apostólica Rosarium Virginis Mariae sumó los cinco misterios luminosos, dedicados a la vida pública de Jesús, desde su bautismo hasta la institución de la Eucaristía. Fue el cambio más importante desde el siglo XVI.\n\nAunque es una oración mariana, su centro es Cristo: en los misterios gozosos, luminosos, dolorosos y gloriosos resume el Evangelio, y en cada uno repite diez veces el Avemaría. Se puede rezar en familia, en grupo o a solas, con un ritmo tranquilo para meditar la vida del Señor a través del corazón de María y llevar a la oración las penas y las alegrías de cada día.\n\nMuchos papas lo rezaron y lo recomendaron. Desde el Concilio Vaticano II se destacan san Juan XXIII, san Pablo VI, san Juan Pablo II, Benedicto XVI y Francisco.';
 
   Widget _fiestaHoy(Datos x) {
     final f = x.fiestaDe(DateTime.now());
@@ -1030,15 +1033,66 @@ class _InicioState extends State<Inicio> {
     );
   }
 
+  void _abrirHistoria() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: cTarjeta,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.85,
+        maxChildSize: 0.95,
+        builder: (c, sc) => ListView(
+          controller: sc,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          children: [
+            Text('Historia del Rosario',
+                style: TextStyle(
+                    fontSize: 20, fontWeight: FontWeight.w500, color: cTinta)),
+            const SizedBox(height: 12),
+            for (final par in historiaRosario.split('\n\n'))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(par,
+                    style:
+                        TextStyle(fontSize: 15, height: 1.55, color: cTinta)),
+              ),
+            Text(
+                'Basado en «Historia del Rosario», del P. César Ruiz, misionero comboniano, publicado en catecismo.blog.',
+                style: TextStyle(fontSize: 12, color: cSuave)),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: _mc),
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cerrar'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _origen() {
     return InkWell(
-      onTap: () => setState(() => origenAbierto = !origenAbierto),
+      onTap: _abrirHistoria,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: Text(textoOrigen,
-            maxLines: origenAbierto ? null : 1,
-            overflow:
-                origenAbierto ? TextOverflow.visible : TextOverflow.ellipsis,
+        child: Text.rich(
+            TextSpan(children: [
+              TextSpan(
+                  text: 'Leer la historia del Rosario',
+                  style: TextStyle(
+                      color: _mc,
+                      fontWeight: FontWeight.w500,
+                      decoration: TextDecoration.underline)),
+              const TextSpan(text: '  ·  $textoOrigen'),
+            ]),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 13, height: 1.4, color: cSuave)),
       ),
     );
