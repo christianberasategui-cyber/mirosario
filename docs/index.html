@@ -754,8 +754,8 @@ function pasos(){
   for(const [txt,k] of LET.INTENCIONES){P.push({t:txt,q:lab('guia'),lado:'guia',m:6,b:-1});par(PN,6,-1,true);par(AVE,6,-1,true);if(k==='pg')par(GL,6,-1,true);else for(const y of LET.DESCANSO)par(y,6,-1,true)}
  }
  if(st.rm==='con'){P.push({t:RM[0],q:'Rosa Mística · '+lab('guia'),lado:'guia',m:6,b:-1});par(AVE,6,-1,true);P.push({t:RM[1],q:'Rosa Mística · '+lab('guia'),lado:'guia',m:6,b:-1});par(AVE,6,-1,true);P.push({t:RM[2],q:'Rosa Mística · '+lab('guia'),lado:'guia',m:6,b:-1})}
- // siempre se termina con la Salve y la señal de la cruz
- par(SALVE,6,-1,true);par(CRUZ,6,-1,true);
+ // siempre se termina con la Salve y «En el nombre del Padre…»
+ par(SALVE,6,-1,true);P.push({t:CRUZ[1],q:lab('guia'),lado:'guia',m:6,b:-1});
  return P;
 }
 const rezo=$('rezo');

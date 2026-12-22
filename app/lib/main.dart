@@ -849,9 +849,9 @@ class _InicioState extends State<Inicio> {
       par(x.ave, 6, -1, true);
       p.add(Paso(rosaMisticaTexto[2], q, Lado.guia, 6, -1));
     }
-    // siempre se termina con la Salve y la señal de la cruz
+    // siempre se termina con la Salve y «En el nombre del Padre…»
     par(x.salve, 6, -1, true);
-    par(x.cruz, 6, -1, true);
+    p.add(Paso(x.cruz[1], lab(Lado.guia), Lado.guia, 6, -1));
     return p;
   }
 
