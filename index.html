@@ -527,7 +527,7 @@ Dios te salve, etc.</p></details>
     <p><b>Mi Rosario</b> · Recemos juntos</p>
     <p>Desarrollada por Christian Manuel Berasategui, Rosario, Argentina.</p>
     <p>Contacto y sugerencias: christian.berasategui@gmail.com</p>
-    <p class="nota">Oraciones tradicionales. Reflexiones de autores de dominio público. Pinturas de dominio público (Wikimedia Commons) e imágenes propias generadas con IA en Canva; los créditos están abajo. Las lecturas bíblicas de los veinte misterios son de la traducción de Félix Torres Amat (1825). Podés rezar con o sin reflexiones y elegir el autor; suena solo la del autor elegido. Las reflexiones son traducciones propias. La reflexión y las jaculatorias se escuchan con voces neuronales libres de Piper: Carlfm (España, datos de dominio público) y Daniela (Argentina, datos de OpenSLR 61, licencia CC BY-SA 4.0).</p>
+    <p class="nota">Oraciones tradicionales. Reflexiones de autores de dominio público. Pinturas de dominio público (Wikimedia Commons) e imágenes propias generadas con IA en Canva; los créditos están abajo. Las lecturas bíblicas de los veinte misterios son de la traducción de Félix Torres Amat (1825). Podés rezar con o sin reflexiones y elegir el autor; suena solo la del autor elegido. Las reflexiones son traducciones propias. El rosario se escucha con voces neuronales libres de Piper: Carlfm (España, datos de dominio público) y Julia (publicada por PabloLXX en Hugging Face, licencia MIT).</p>
     <details class="creditos"><summary>Créditos de las imágenes</summary><ol id="creditos"></ol></details>
   </div>
     </details>
@@ -754,8 +754,8 @@ function pasos(){
   for(const [txt,k] of LET.INTENCIONES){P.push({t:txt,q:lab('guia'),lado:'guia',m:6,b:-1});par(PN,6,-1,true);par(AVE,6,-1,true);if(k==='pg')par(GL,6,-1,true);else for(const y of LET.DESCANSO)par(y,6,-1,true)}
  }
  if(st.rm==='con'){P.push({t:RM[0],q:'Rosa Mística · '+lab('guia'),lado:'guia',m:6,b:-1});par(AVE,6,-1,true);P.push({t:RM[1],q:'Rosa Mística · '+lab('guia'),lado:'guia',m:6,b:-1});par(AVE,6,-1,true);P.push({t:RM[2],q:'Rosa Mística · '+lab('guia'),lado:'guia',m:6,b:-1})}
- // siempre se termina con la Salve y la señal de la cruz
- par(SALVE,6,-1,true);par(CRUZ,6,-1,true);
+ // siempre se termina con la Salve y «En el nombre del Padre…»
+ par(SALVE,6,-1,true);P.push({t:CRUZ[1],q:lab('guia'),lado:'guia',m:6,b:-1});
  return P;
 }
 const rezo=$('rezo');
@@ -823,7 +823,7 @@ const decirTTS=p=>new Promise(res=>{
   try{synth.resume();synth.speak(u)}catch(e){sinVoz();setTimeout(fin,tiempo(p))}
 });
 
-// audios grabados con voces neuronales libres: Daniela (mujer) y Carlfm (hombre)
+// audios grabados con voces neuronales libres: Julia (mujer) y Carlfm (hombre)
 let audioActual=null;
 // un solo reproductor, habilitado con el toque en "Recemos juntos" (los celulares bloquean el audio que no nace de un toque)
 const AUD=new Audio();AUD.preload='auto';
@@ -859,7 +859,7 @@ const fnv=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=
 const decir=p=>{
   if(st.modo==='sil')return decirTTS(p);
   const esGuia=p.lado==='guia'&&!p.otra,gen=p.refl?'m':(esGuia?st.guia:(st.guia==='h'?'m':'h'));
-  // la reflexión la lee siempre Daniela; el resto, Daniela y Carlfm a dos voces
+  // la reflexión la lee siempre Julia; el resto, Julia y Carlfm a dos voces
   // cada párrafo de la reflexión es un audio: si uno falla, la voz del celular lee solo ese
   return (async()=>{const id=run,L=listaDe(p),T=p.refl?p.t.split('\n\n'):[p.t];L.forEach(c=>pre('voz/'+gen+'/'+c+'.mp3'));
     for(let i=0;i<L.length;i++){if(id!==run)return;try{await tocarUno('voz/'+gen+'/'+L[i]+'.mp3',id)}catch(e){await decirTTS({...p,t:L.length===T.length?T[i]:p.t})}}
