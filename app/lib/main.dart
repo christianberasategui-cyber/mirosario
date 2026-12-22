@@ -333,9 +333,9 @@ class Paso {
   final int cuenta; // -1 sin cuenta, 0 Padrenuestro, 1-10 Avemarías, 11 Gloria
   // la reflexión la lee la voz contraria a la de la guía
   final bool otraVoz;
-  // audios grabados (voces Daniela y Carlfm)
+  // audios grabados (voces Julia y Carlfm)
   final List<String>? audio;
-  // la reflexión la lee siempre Daniela
+  // la reflexión la lee siempre Julia
   final bool reflexion;
   const Paso(this.texto, this.quien, this.lado, this.misterio, this.cuenta,
       {this.otraVoz = false, this.audio, this.reflexion = false});
@@ -412,7 +412,7 @@ class _InicioState extends State<Inicio> {
       autor = p.getString('autor') ?? 'agustin';
       // si quedó guardado un autor que ya no se ofrece, vuelve a san Agustín
       if (!Datos.ordenAutores.contains(autor)) autor = 'agustin';
-      guiaHombre = false; // siempre arranca con guía mujer (Daniela)
+      guiaHombre = false; // siempre arranca con guía mujer (Julia)
       inicioYSalve = p.getBool('inicioYSalve') ?? true;
       conReflexion = p.getBool('conReflexion') ?? true;
       reflBreve = p.getBool('reflBreve') ?? false;
@@ -974,7 +974,7 @@ class _InicioState extends State<Inicio> {
     return esGuia == guiaHombre ? 'h' : 'm';
   }
 
-  // todo se escucha con Daniela y Carlfm; la reflexión, siempre Daniela
+  // todo se escucha con Julia y Carlfm; la reflexión, siempre Julia
   List<String>? _claves(Paso p) => p.audio ?? ['t-${fnv(p.texto.trim())}'];
 
   // toca un audio y espera a que termine; si se traba, corta la espera
@@ -1962,7 +1962,7 @@ class Acerca extends StatelessWidget {
             'Contacto y sugerencias: christian.berasategui@gmail.com'),
         const SizedBox(height: 12),
         Text(
-            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons) e imágenes propias generadas con IA en Canva; créditos abajo. La reflexión y las jaculatorias usan voces neuronales libres de Piper: Carlfm (España, datos de dominio público) y Daniela (Argentina, datos de OpenSLR 61, licencia CC BY-SA 4.0).',
+            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons) e imágenes propias generadas con IA en Canva; créditos abajo. El rosario usa voces neuronales libres de Piper: Carlfm (España, datos de dominio público) y Julia (publicada por PabloLXX en Hugging Face, licencia MIT).',
             style: TextStyle(color: cSuave)),
         const SizedBox(height: 18),
         const Text('CRÉDITOS DE LAS IMÁGENES',
