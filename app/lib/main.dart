@@ -977,19 +977,42 @@ class _InicioState extends State<Inicio> {
   // todo se escucha con Daniela y Carlfm; la reflexión, siempre Daniela
   List<String>? _claves(Paso p) => p.audio ?? ['t-${fnv(p.texto.trim())}'];
 
-  Future<bool> _tocar(String gen, List<String> claves, int id) async {
+  // toca un audio y espera a que termine; si se traba, corta la espera
+  Future<bool> _tocarUno(String ruta) async {
+    final fin = Completer<void>();
+    final sub = reproductor.onPlayerComplete.listen((_) {
+      if (!fin.isCompleted) fin.complete();
+    });
     try {
+      await reproductor
+          .play(AssetSource(ruta))
+          .timeout(const Duration(seconds: 8));
       await reproductor.setPlaybackRate(factorVel);
-      for (final c in claves) {
-        if (id != corrida) return true;
-        final fin = reproductor.onPlayerComplete.first;
-        await reproductor.play(AssetSource('voz/$gen/$c.mp3'));
-        await fin;
-      }
+      final dur = await reproductor.getDuration();
+      final ms = ((dur?.inMilliseconds ?? 40000) / factorVel).round() + 5000;
+      await fin.future.timeout(Duration(milliseconds: ms));
       return true;
     } catch (_) {
       return false;
+    } finally {
+      await sub.cancel();
     }
+  }
+
+  Future<bool> _tocar(String gen, List<String> claves, int id) async {
+    for (final c in claves) {
+      if (id != corrida) return true;
+      final ruta = 'voz/$gen/$c.mp3';
+      if (await _tocarUno(ruta)) continue;
+      if (id != corrida) return true;
+      // segundo intento con un reproductor nuevo
+      try {
+        await _reproductor?.dispose();
+      } catch (_) {}
+      _reproductor = null;
+      if (!await _tocarUno(ruta)) return id != corrida;
+    }
+    return true;
   }
 
   Future<void> _detener() async {
@@ -1539,6 +1562,12 @@ class Ajustes extends StatefulWidget {
 class _AjustesState extends State<Ajustes> {
   _InicioState get e => widget.estado;
 
+  // lo que cambia el contenido del rezo lo detiene, para que al empezar de nuevo se use lo elegido
+  Future<void> _cambiarRezo(VoidCallback f) async {
+    if (e.rezando) await e._detener();
+    if (mounted) _cambiar(f);
+  }
+
   void _cambiar(VoidCallback f) {
     e.refrescar(f);
     setState(() {});
@@ -1646,7 +1675,7 @@ class _AjustesState extends State<Ajustes> {
               ],
               selected: {e.conReflexion},
               onSelectionChanged: (s) =>
-                  _cambiar(() => e.conReflexion = s.first),
+                  _cambiarRezo(() => e.conReflexion = s.first),
             ),
             if (e.conReflexion) ...[
               const SizedBox(height: 8),
@@ -1657,7 +1686,7 @@ class _AjustesState extends State<Ajustes> {
                   for (final a in x.autores)
                     DropdownMenuItem(value: a, child: Text(x.aut[a]!))
                 ],
-                onChanged: (v) => _cambiar(() => e.autor = v ?? 'agustin'),
+                onChanged: (v) => _cambiarRezo(() => e.autor = v ?? 'agustin'),
               ),
               const SizedBox(height: 6),
               SegmentedButton<bool>(
@@ -1668,7 +1697,7 @@ class _AjustesState extends State<Ajustes> {
                 ],
                 selected: {e.reflBreve},
                 onSelectionChanged: (s) =>
-                    _cambiar(() => e.reflBreve = s.first),
+                    _cambiarRezo(() => e.reflBreve = s.first),
               ),
               Text(
                   'Suena solo la reflexión del autor elegido.',
@@ -1682,7 +1711,7 @@ class _AjustesState extends State<Ajustes> {
               ],
               selected: {e.jaculatorias},
               onSelectionChanged: (s) =>
-                  _cambiar(() => e.jaculatorias = s.first),
+                  _cambiarRezo(() => e.jaculatorias = s.first),
             ),
             Text(
                 'Después de cada Gloria: «Oh Jesús mío…» y «María, Madre de gracia…».',

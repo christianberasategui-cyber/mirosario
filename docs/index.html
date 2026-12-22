@@ -830,26 +830,40 @@ const AUD=new Audio();AUD.preload='auto';
 const habilitarAudio=()=>{try{AUD.onended=null;AUD.onerror=null;AUD.muted=true;AUD.src='voz/m/t-40ce53cd.mp3';const src=AUD.src,q=AUD.play();const listo=()=>{if(AUD.src===src){AUD.pause();AUD.muted=false}};if(q)q.then(listo).catch(listo)}catch(e){}};
 // los audios se bajan por adelantado (el que sigue y los próximos pasos) para que no queden silencios mientras cargan
 const PRE=new Map();
-const pre=url=>{if(!PRE.has(url)){PRE.set(url,fetch(url).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(()=>url));
+const bajar=async url=>{for(let n=0;n<3;n++){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw 0;return URL.createObjectURL(await r.blob())}catch(e){if(n<2)await new Promise(z=>setTimeout(z,600*(n+1)))}finally{clearTimeout(t)}}
+  PRE.delete(url);return url}; // si no se pudo bajar, la próxima vez se intenta de nuevo
+const pre=url=>{if(!PRE.has(url)){PRE.set(url,bajar(url));
   if(PRE.size>60){const k=PRE.keys().next().value,v=PRE.get(k);PRE.delete(k);v.then(u=>{if(u.startsWith('blob:'))setTimeout(()=>URL.revokeObjectURL(u),60000)})}}
   return PRE.get(url)};
-const tocar=(gen,lista)=>new Promise((res,rej)=>{
-  const claves=lista.slice(),id=run;let i=0;
-  claves.forEach(c=>pre('voz/'+gen+'/'+c+'.mp3'));
-  const sig=async()=>{if(i>=claves.length){audioActual=null;setTimeout(res,350);return}
-    const src=await pre('voz/'+gen+'/'+claves[i++]+'.mp3');
-    if(id!==run){res();return}
+// toca un solo audio. Si la descarga demora, suena directo de la red; si se traba, se intenta una vez más y recién después falla
+const tocarUno=(url,id)=>new Promise((res,rej)=>{
+  let intento=0,vig=0,vuelta=0;
+  const cerrar=f=>{clearInterval(vig);vuelta++;if(id===run)audioActual=null;f()};
+  const falla=()=>{clearInterval(vig);if(id!==run){cerrar(res);return}if(intento<2)setTimeout(probar,500);else cerrar(rej)};
+  const probar=async()=>{intento++;const v=++vuelta;
+    const src=intento>1?url:await Promise.race([pre(url),new Promise(z=>setTimeout(()=>z(url),2500))]);
+    if(id!==run){cerrar(res);return}
     const a=AUD;a.muted=false;a.src=src;audioActual=a;a.playbackRate=st.vel||1;
-    a.onended=sig;a.onerror=()=>{audioActual=null;rej()};
-    a.play().catch(()=>{audioActual=null;rej()})};
-  sig()});
+    const mal=()=>{if(v===vuelta){vuelta++;falla()}};
+    a.onended=()=>{if(v===vuelta)cerrar(res)};a.onerror=mal;a.play().catch(mal);
+    let ult=-1,quieto=0;
+    vig=setInterval(()=>{if(id!==run){cerrar(res);return}
+      if(a.currentTime!==ult){ult=a.currentTime;quieto=0;return}
+      // el celular lo pausó (una llamada, un aviso): sigue desde donde quedó cuando se vuelve a la pantalla
+      if(a.paused&&!a.ended&&ult>0){if(document.visibilityState==='visible')a.play().catch(()=>{});return}
+      if(++quieto>=8)mal()},1000)};
+  probar()});
 // clave de cada texto fijo: la misma cuenta se hace al generar los audios
 const fnv=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')};
 const decir=p=>{
   if(st.modo==='sil')return decirTTS(p);
   const esGuia=p.lado==='guia'&&!p.otra,gen=p.refl?'m':(esGuia?st.guia:(st.guia==='h'?'m':'h'));
   // la reflexión la lee siempre Daniela; el resto, Daniela y Carlfm a dos voces
-  return tocar(gen,listaDe(p)).catch(()=>decirTTS(p))};
+  // cada párrafo de la reflexión es un audio: si uno falla, la voz del celular lee solo ese
+  return (async()=>{const id=run,L=listaDe(p),T=p.refl?p.t.split('\n\n'):[p.t];L.forEach(c=>pre('voz/'+gen+'/'+c+'.mp3'));
+    for(let i=0;i<L.length;i++){if(id!==run)return;try{await tocarUno('voz/'+gen+'/'+L[i]+'.mp3',id)}catch(e){await decirTTS({...p,t:L.length===T.length?T[i]:p.t})}}
+    await new Promise(z=>setTimeout(z,350))})()};
 const genDe=p=>{const esGuia=p.lado==='guia'&&!p.otra;return p.refl?'m':(esGuia?st.guia:(st.guia==='h'?'m':'h'))};
 const listaDe=p=>(p.au&&p.au.length)?p.au:['t-'+fnv(p.t.trim())];
 // mientras suena un paso, se bajan los audios de los dos siguientes
