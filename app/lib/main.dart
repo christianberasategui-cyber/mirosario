@@ -381,6 +381,7 @@ class _InicioState extends State<Inicio> {
   bool reflBreve = false;
   bool jaculatorias = true;
   bool letanias = false;
+  bool aperturaTradicional = false;
   bool rosaMistica = false;
   int letra = 0; // 0 normal, 1 grande, 2 muy grande
   double get escala => const [1.0, 1.2, 1.4][letra];
@@ -432,6 +433,7 @@ class _InicioState extends State<Inicio> {
       reflBreve = p.getBool('reflBreve') ?? false;
       jaculatorias = p.getBool('jaculatorias') ?? true;
       letanias = p.getBool('letanias') ?? false;
+      aperturaTradicional = p.getBool('aperturaTradicional') ?? false;
       rosaMistica = p.getBool('rosaMistica') ?? false;
       letra = (p.getInt('letra') ?? 0).clamp(0, 2);
       velocidad = (p.getInt('velocidad') ?? 1).clamp(0, 2);
@@ -466,6 +468,7 @@ class _InicioState extends State<Inicio> {
     await p.setBool('reflBreve', reflBreve);
     await p.setBool('jaculatorias', jaculatorias);
     await p.setBool('letanias', letanias);
+    await p.setBool('aperturaTradicional', aperturaTradicional);
     await p.setBool('rosaMistica', rosaMistica);
     await p.setInt('letra', letra);
     await p.setInt('velocidad', velocidad);
@@ -798,8 +801,15 @@ class _InicioState extends State<Inicio> {
     }
     if (inicioYSalve) {
       par(x.cruz, 0, -1, true);
-      // de acá se pasa directo al anuncio del misterio
       par(x.pesame, 0, -1, true);
+      // comienzo tradicional (opcional); si no, se pasa directo al anuncio
+      if (aperturaTradicional) {
+        par(x.pn, 0, 0, true);
+        for (var i = 1; i <= 3; i++) {
+          par(x.ave, 0, i, true);
+        }
+        par(x.gl, 0, -1, true);
+      }
     }
     for (var m = desde; m <= 5; m++) {
       final iniciaGuia = m % 2 == 1; // se alternan en cada misterio
@@ -1735,6 +1745,22 @@ class _AjustesState extends State<Ajustes> {
             const SizedBox(height: 14),
             SegmentedButton<bool>(
               segments: const [
+                ButtonSegment(value: false, label: Text('Comienzo breve')),
+                ButtonSegment(value: true, label: Text('Tradicional')),
+              ],
+              selected: {e.aperturaTradicional},
+              onSelectionChanged: (s) => _cambiarRezo(() {
+                e.aperturaTradicional = s.first;
+                // necesita las oraciones de inicio, así que las activa
+                if (s.first) e.inicioYSalve = true;
+              }),
+            ),
+            Text(
+                'El tradicional suma, después del Pésame, un Padrenuestro, tres Avemarías y un Gloria.',
+                style: TextStyle(color: cSuave, fontSize: 13)),
+            const SizedBox(height: 14),
+            SegmentedButton<bool>(
+              segments: const [
                 ButtonSegment(value: true, label: Text('Con jaculatorias')),
                 ButtonSegment(value: false, label: Text('Sin jaculatorias')),
               ],
@@ -1925,7 +1951,10 @@ class _AjustesState extends State<Ajustes> {
               subtitle: const Text(
                   'Señal de la cruz y Pésame al comenzar'),
               value: e.inicioYSalve,
-              onChanged: (v) => _cambiar(() => e.inicioYSalve = v),
+              onChanged: (v) => _cambiar(() {
+                e.inicioYSalve = v;
+                if (!v) e.aperturaTradicional = false;
+              }),
             ),
             const SizedBox(height: 24),
             OutlinedButton.icon(
