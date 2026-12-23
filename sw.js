@@ -1,6 +1,6 @@
 // Mi Rosario: guarda la web para rezar sin internet.
 // Primero intenta la red (para recibir cambios) y si no hay conexión usa lo guardado.
-const CACHE = 'mi-rosario-v54';
+const CACHE = 'mi-rosario-v55';
 const VOCES = 'mi-rosario-voces';
 const BASE = ['./', 'index.html', 'manifest.webmanifest', 'mr-cel-192.png', 'mr-cel-512.png', 'mr-cel-180.png',
   'pinturas/dol-1.jpg?v=39', 'pinturas/dol-2.jpg?v=39', 'pinturas/dol-3.jpg?v=39', 'pinturas/dol-4.jpg?v=39', 'pinturas/dol-5.jpg?v=39', 'pinturas/glo-1.jpg?v=39', 'pinturas/glo-2.jpg?v=39', 'pinturas/glo-3.jpg?v=39', 'pinturas/glo-4.jpg?v=39', 'pinturas/glo-5.jpg?v=39', 'pinturas/goz-1.jpg?v=39', 'pinturas/goz-2.jpg?v=39', 'pinturas/goz-3.jpg?v=39', 'pinturas/goz-4.jpg?v=39', 'pinturas/goz-5.jpg?v=39', 'pinturas/lum-1.jpg?v=39', 'pinturas/lum-2.jpg?v=39', 'pinturas/lum-3.jpg?v=39', 'pinturas/lum-4.jpg?v=39', 'pinturas/lum-5.jpg?v=39'];
@@ -8,7 +8,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== VOCES).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== VOCES && k !== 'mi-rosario-julia').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const r = e.request;

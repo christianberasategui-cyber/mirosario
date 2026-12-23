@@ -364,6 +364,8 @@ html.noche .panel .santo{color:#e8eaed}
 .masorigen{border:0;background:none;padding:0 0 0 4px;color:var(--mx,#1967d2);font:500 14px Roboto,Arial,sans-serif;cursor:pointer;text-decoration:underline}
 .dhist{max-height:85vh;overflow:auto}.dhist .htxt p{margin:0 0 10px;font:400 15px/1.55 Roboto,Arial,sans-serif}
 html.noche .masorigen{color:#8ab4f8}
+.panel #mios{margin-top:10px}.panel #mios .vlab{display:block;margin:10px 0 4px}.panel #mios select{width:100%}.panel #mios textarea{display:block;width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--gc-borde);border-radius:4px;font:400 16px/1.5 Roboto,Arial,sans-serif;resize:vertical}.panel #mioGrabar:disabled{opacity:.5;cursor:default}
+#quienBio{margin:4px 0 8px;font:400 13px/1.45 Roboto,Arial,sans-serif;color:var(--gc-gris)}#quienBio[hidden]{display:none}
 </style>
 <meta name="twitter:card" content="summary_large_image"><link rel="manifest" href="manifest.webmanifest?v=5"><link rel="apple-touch-icon" href="mr-cel-180.png"><link rel="icon" type="image/png" href="mr-cel-192.png"><meta name="theme-color" content="#1967d2"><meta name="apple-mobile-web-app-title" content="Mi Rosario"></head>
 <body>
@@ -413,7 +415,7 @@ html.noche .masorigen{color:#8ab4f8}
         <div class="cuentas" id="cuentas" aria-label="Cuentas: tocá una para rezar desde ahí"></div>
         <div class="rezo" id="rezo" aria-live="polite">
           <div class="quien" id="quien">Listo para comenzar</div>
-          <div class="txt" id="txt">Elegí cómo rezar y tocá “Recemos juntos”.</div>
+          <p id="quienBio" hidden></p><div class="txt" id="txt">Elegí cómo rezar y tocá “Recemos juntos”.</div>
         </div>
         <p class="provis" id="provis" hidden></p>
         <div class="play">
@@ -458,8 +460,20 @@ html.noche .masorigen{color:#8ab4f8}
       </div>
       <label class="vlab" id="autorLab" for="autor" style="display:block;margin-top:8px">Autor de las reflexiones</label>
       <select id="autor" aria-label="Autor de las reflexiones"></select>
+      <p class="mini" id="autorBio"></p>
       <p class="refl" id="reflTxt"></p>
       <small id="reflSrc"></small>
+      <div id="mios" hidden>
+        <p class="mini">Pegá acá el texto de tu libro o de la página oficial. Queda guardado solo en este dispositivo. <a id="mioLink" target="_blank" rel="noopener" hidden></a></p>
+        <label class="vlab" for="mioMis">Misterio</label>
+        <select id="mioMis"></select>
+        <label class="vlab" for="mioTxt">Texto de la reflexión</label>
+        <textarea id="mioTxt" rows="7" placeholder="Pegá el texto. Dejá un renglón vacío entre párrafos."></textarea>
+        <label class="vlab" for="mioSrc">Libro y página (opcional)</label>
+        <textarea id="mioSrc" rows="1" maxlength="160"></textarea>
+        <button id="mioGrabar" class="btn-compartir" type="button">Grabar con la voz de Julia</button>
+        <p class="mini" id="mioEst" role="status"></p>
+      </div>
             <div class="seg" role="group" aria-label="Jaculatorias" style="margin-top:12px">
         <button id="jCon" aria-pressed="true">Con jaculatorias</button>
         <button id="jSin" aria-pressed="false">Sin jaculatorias</button>
@@ -616,14 +630,31 @@ Object.entries(AMPL).forEach(([k,v])=>{REF[k]=Object.assign(REF[k]||{},v)});
 
 let conRef=true;
 const AUTORES_ORDEN=['agustin','bernardo','tomas','leon13'];
-// suena la reflexión del autor elegido; si ese autor no escribió sobre el misterio, no suena ninguna
-const elegidas=(serie,m)=>{if(!conRef)return[];const R=REF[serie+'-'+m],a=$('autor')?$('autor').value:'agustin';if(!R||!R[a])return[];const np=st.largo==='breve'?1:R[a].t.split('\n\n').length;return[{t:(st.largo==='breve'?R[a].t.split('\n\n')[0]:R[a].t),a:AUT[a],s:AUT[a]+', '+R[a].s+'. Traducción propia.',au:Array.from({length:np},(_,i)=>serie+'-'+m+'-'+a+'-'+i)}]};
+// suena la reflexión del autor elegido; si es un autor propio y falta cargar ese misterio, suena san Agustín
+// autores con derechos vigentes: la app trae el lugar y cada persona carga sus textos, que no salen del dispositivo
+const PROPIOS={
+ jp2:{n:'San Juan Pablo II',l:'https://www.vatican.va/content/john-paul-ii/es/apost_letters/2002/documents/hf_jp-ii_apl_20021016_rosarium-virginis-mariae.html',lt:'Abrir Rosarium Virginis Mariae'},
+ guardini:{n:'Romano Guardini'},
+ escriva:{n:'San Josemaría Escrivá',l:'https://escriva.org/es/santo-rosario/',lt:'Abrir Santo Rosario'}};
+// quién es cada autor: se muestra en pantalla y nunca se lee en voz alta
+const BIO={
+ jp2:'Papa entre 1978 y 2005, nacido en Polonia (1920-2005). En 2002 propuso los misterios luminosos.',
+ guardini:'Sacerdote y teólogo nacido en Italia y formado en Alemania (1885-1968). Escribió sobre la liturgia y la oración.',
+ escriva:'Sacerdote español (1902-1975), fundador del Opus Dei. Escribió «Santo Rosario» y «Camino».',
+ agustin:'Obispo de Hipona, en el norte de África, y doctor de la Iglesia (354-430). Escribió las «Confesiones».',
+ bernardo:'Monje cisterciense francés, abad de Claraval y doctor de la Iglesia (1090-1153). Predicó mucho sobre la Virgen.',
+ tomas:'Fraile dominico italiano y doctor de la Iglesia (hacia 1225-1274). Escribió la «Suma teológica».',
+ leon13:'Papa entre 1878 y 1903, nacido en Italia (1810-1903). Dedicó varias encíclicas al Rosario.'};
+let MIOS={};try{MIOS=JSON.parse(localStorage.getItem('rc-mios'))||{}}catch(e){}
+const parrafos=t=>t.replace(/\r/g,'').split(/\n\s*\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
+const mio=(a,k)=>{const x=(MIOS[a]||{})[k],P=x?parrafos(x.t||''):[];return P.length?{P:st.largo==='breve'?P.slice(0,1):P,s:x.s||''}:null};
+const elegidas=(serie,m)=>{if(!conRef)return[];const R=REF[serie+'-'+m];let a=$('autor')?$('autor').value:'jp2';if(PROPIOS[a]){const x=mio(a,serie+'-'+m);if(x)return[{t:x.P.join('\n\n'),a:PROPIOS[a].n,s:PROPIOS[a].n+(x.s?', '+x.s:'')+'. Texto cargado por vos.',id:a,propio:1}];a='agustin'}if(!R||!R[a])return[];const np=st.largo==='breve'?1:R[a].t.split('\n\n').length;return[{t:(st.largo==='breve'?R[a].t.split('\n\n')[0]:R[a].t),a:AUT[a],id:a,s:AUT[a]+', '+R[a].s+'. Traducción propia.',au:Array.from({length:np},(_,i)=>serie+'-'+m+'-'+a+'-'+i)}]};
 const refDe=(serie,m)=>elegidas(serie,m)[0]||null;
 const refList=()=>{};
-if($('autor')){$('autor').innerHTML=AUTORES_ORDEN.filter(a=>AUT[a]).map(a=>`<option value="${a}">${AUT[a]}</option>`).join('');$('autor').onchange=()=>showRef()}
-const setRef=v=>{conRef=v;$('rCon').setAttribute('aria-pressed',v);$('rSin').setAttribute('aria-pressed',!v);$('autor').disabled=!v;showRef()};
+if($('autor')){$('autor').innerHTML=AUTORES_ORDEN.filter(a=>AUT[a]).map(a=>`<option value="${a}">${AUT[a]}</option>`).join('')+'<optgroup label="Con tus textos">'+Object.entries(PROPIOS).map(([a,x])=>`<option value="${a}">${x.n}</option>`).join('')+'</optgroup>';$('autor').onchange=()=>{try{localStorage.setItem('rc-autor',$('autor').value)}catch(e){}if(running)detener();showRef();verMios()}}
+const setRef=v=>{conRef=v;$('rCon').setAttribute('aria-pressed',v);$('rSin').setAttribute('aria-pressed',!v);$('autor').disabled=!v;showRef();verMios()};
 if($('rCon')){$('rCon').onclick=()=>setRef(true);$('rSin').onclick=()=>setRef(false)}
-const showRef=()=>{const r=refDe(st.serie,st.mist);$('reflTxt').textContent=!conRef?'Sin reflexiones: cada decena empieza después del anuncio del misterio.':(r?r.t:AUT[$('autor').value]+' no tiene reflexión sobre este misterio: la decena empieza después del anuncio.');$('reflSrc').textContent=r?r.s:''};
+const showRef=()=>{const r=refDe(st.serie,st.mist);$('reflTxt').textContent=!conRef?'Sin reflexiones: cada decena empieza después del anuncio del misterio.':(r?r.t:PROPIOS[$('autor').value]?'':AUT[$('autor').value]+' no tiene reflexión sobre este misterio: la decena empieza después del anuncio.');const pa=PROPIOS[$('autor').value];$('autorBio').textContent=conRef?(BIO[$('autor').value]||'')+(pa&&r&&!r.propio?' Todavía no cargaste su texto para este misterio: mientras tanto se lee este de san Agustín.':''):'';$('reflSrc').textContent=r?r.s:''};
 
 const PN=['Padre nuestro, que estás en el cielo, santificado sea tu nombre; venga a nosotros tu reino; hágase tu voluntad en la tierra como en el cielo.','Danos hoy nuestro pan de cada día; perdona nuestras ofensas, como también nosotros perdonamos a los que nos ofenden; no nos dejes caer en la tentación, y líbranos del mal. Amén.'];
 const AVE=['Dios te salve, María, llena eres de gracia, el Señor es contigo; bendita tú eres entre todas las mujeres, y bendito es el fruto de tu vientre, Jesús.','Santa María, Madre de Dios, ruega por nosotros, pecadores, ahora y en la hora de nuestra muerte. Amén.'];
@@ -707,6 +738,7 @@ const st={guia:'m',modo:'rez',mist:1,serie:HOY,largo:'completa',jac:'con',esc:1,
 const MIS=n=>{const S=SETS[st.serie],tit=ORD[n]+' misterio '+S.sg,it=S.it[n-1];return{t:tit,s:it,c:(S.cit||[])[n-1]||'',a:tit+': '+it.charAt(0).toLowerCase()+it.slice(1)+'.',l:LECT[st.serie+'-'+n]||(st.serie==='goz'?LECT[n]:null)}};
 const ser=$('serie');ser.innerHTML=Object.entries(SETS).map(([k,v])=>`<option value="${k}">${v.n} · ${v.d}${k===HOY?' (hoy)':''}</option>`).join('');ser.value=HOY;
 const MODOS={rez:'La app reza a dos voces y vos rezás junto con la segunda voz. En cada misterio se turnan quién empieza.',sil:'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar oración por oración.'};
+let miosListo=false;
 function info(){
  const S=SETS[st.serie];
  $('screen').dataset.serie=st.serie;document.body.dataset.serie=st.serie;$('screen').dataset.m=st.mist;
@@ -720,6 +752,8 @@ function info(){
  $('provis').style.display=st.modo==='sil'?'none':'';
  ['vh','vm'].forEach(i=>$(i).disabled=st.modo==='sil');
  refList();showRef();showPint();
+ // el casillero de textos propios sigue al misterio elegido, salvo que se esté escribiendo
+ if(miosListo&&!$('mios').contains(document.activeElement))verMios();
 }
 const seg=(ids,key,vals)=>ids.forEach((id,k)=>$(id).onclick=()=>{if(running)detener();st[key]=vals[k];ids.forEach((j,m)=>$(j).setAttribute('aria-pressed',m===k));info()});
 let running=false;
@@ -742,7 +776,7 @@ function pasos(){
   const M=MIS(m),ig=m%2===1;
   P.push({t:M.a,q:'Anuncio',lado:'guia',m,b:-1});
   if(M.l)P.push({t:M.l[1],q:M.l[0],lado:'guia',m,b:-1});
-  for(const r of elegidas(st.serie,m))P.push({t:r.t,q:'Reflexión · '+r.a,lado:'guia',refl:1,au:r.au,m,b:-1});
+  for(const r of elegidas(st.serie,m))P.push({t:r.t,q:'Reflexión · '+r.a,lado:'guia',refl:1,au:r.au,propio:r.propio,bio:BIO[r.id],m,b:-1});
   par(PN,m,0,ig);for(let i=1;i<=10;i++)par(AVE,m,i,ig);if(!ig)P.push({t:'Gloria',q:lab('guia'),lado:'guia',m,b:11});par(GL,m,11,ig);if(st.jac==='con')par(JAC,m,11,ig,'jac');
  }
  if(st.let==='con'){for(const x of LET.TRES_AVE)par(x,6,-1,true)}
@@ -762,7 +796,7 @@ function mostrar(p){
  if(p.m>=1&&p.m<=5&&p.m!==st.mist){st.mist=p.m;info()}
  if(p.m===0){markD(0);$('turno').textContent='Oraciones de inicio'}
  if(p.m===6){markD(6);$('turno').textContent='Oración de cierre'}
- mark(p.b);$('quien').textContent=p.q;$('txt').textContent=p.t;
+ mark(p.b);$('quien').textContent=p.q;$('quienBio').textContent=p.bio||'';$('quienBio').hidden=!p.bio;$('txt').textContent=p.t;
  rezo.classList.toggle('tuyo',p.lado==='grupo'&&st.modo!=='esc');
 }
 // mantiene la pantalla encendida mientras se reza (Chrome en Android y otros navegadores modernos)
@@ -770,7 +804,7 @@ let wl=null;
 const pedirPantalla=async()=>{try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}};
 const soltarPantalla=()=>{try{if(wl)wl.release()}catch(e){}wl=null};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&typeof running!=='undefined'&&running)pedirPantalla()});
-function fin(){soltarPantalla();running=false;rezo.classList.remove('tuyo');markD(6);mark(12);$('quien').textContent='Fin del rosario';$('txt').textContent='Rezaste los cinco misterios '+SETS[st.serie].n.toLowerCase()+'.';$('go').textContent='Recemos juntos'}
+function fin(){$('quienBio').hidden=true;soltarPantalla();running=false;rezo.classList.remove('tuyo');markD(6);mark(12);$('quien').textContent='Fin del rosario';$('txt').textContent='Rezaste los cinco misterios '+SETS[st.serie].n.toLowerCase()+'.';$('go').textContent='Recemos juntos'}
 
 // voces del dispositivo (provisorias): se prefieren las naturales/neuronales en castellano rioplatense
 let voces=[];const synth=window.speechSynthesis;const elegida={h:'',m:''};
@@ -855,8 +889,14 @@ const tocarUno=(url,id)=>new Promise((res,rej)=>{
   probar()});
 // clave de cada texto fijo: la misma cuenta se hace al generar los audios
 const fnv=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')};
+// textos propios: suenan con la grabación de Julia; lo que falte grabar lo lee la voz del celular, de a oraciones
+const decirPropio=async p=>{const id=run;for(const x of p.t.split('\n\n')){if(id!==run)return;const b=await grabado(x);
+  if(b){const u=URL.createObjectURL(b);try{await tocarUno(u,id);continue}catch(e){}finally{setTimeout(()=>URL.revokeObjectURL(u),5000)}}
+  for(const o of x.match(/[^.!?…]+[.!?…]*[»”")]*\s*/g)||[x]){if(id!==run)return;await decirTTS({...p,t:o})}}
+  await new Promise(z=>setTimeout(z,350))};
 const decir=p=>{
   if(st.modo==='sil')return decirTTS(p);
+  if(p.propio)return decirPropio(p);
   const esGuia=p.lado==='guia'&&!p.otra,gen=p.refl?'m':(esGuia?st.guia:(st.guia==='h'?'m':'h'));
   // la reflexión la lee siempre Julia; el resto, Julia y Carlfm a dos voces
   // cada párrafo de la reflexión es un audio: si uno falla, la voz del celular lee solo ese
@@ -864,15 +904,46 @@ const decir=p=>{
     for(let i=0;i<L.length;i++){if(id!==run)return;try{await tocarUno('voz/'+gen+'/'+L[i]+'.mp3',id)}catch(e){await decirTTS({...p,t:L.length===T.length?T[i]:p.t})}}
     await new Promise(z=>setTimeout(z,350))})()};
 const genDe=p=>{const esGuia=p.lado==='guia'&&!p.otra;return p.refl?'m':(esGuia?st.guia:(st.guia==='h'?'m':'h'))};
-const listaDe=p=>(p.au&&p.au.length)?p.au:['t-'+fnv(p.t.trim())];
+const listaDe=p=>p.propio?[]:(p.au&&p.au.length)?p.au:['t-'+fnv(p.t.trim())];
 // mientras suena un paso, se bajan los audios de los dos siguientes
 const adelantar=(P,j)=>{if(st.modo==='sil')return;for(const q of P.slice(j,j+2))listaDe(q).forEach(c=>pre('voz/'+genDe(q)+'/'+c+'.mp3'))};
 function probar(gen){if(!synth)return;cargar();synth.cancel();const u=new SpeechSynthesisUtterance(gen==='h'?'Dios te salve, María, llena eres de gracia, el Señor es contigo.':'Santa María, Madre de Dios, ruega por nosotros, pecadores.');u.voice=pick(gen)||null;u.lang=(u.voice&&u.voice.lang)||'es-AR';u.rate=0.95;synth.speak(u)}
 if($('vozH'))$('vozH').onchange=e=>{elegida.h=e.target.value};if($('vozM'))$('vozM').onchange=e=>{elegida.m=e.target.value};
 if($('prob'))$('probH').onclick=()=>probar('h');if($('prob'))$('probM').onclick=()=>probar('m');
 
+// grabaciones de Julia para los textos propios: se hacen y se guardan en este dispositivo
+let bdP=null;
+const bd=()=>bdP||(bdP=new Promise((ok,mal)=>{const q=indexedDB.open('mi-rosario',1);q.onupgradeneeded=()=>q.result.createObjectStore('voz');q.onsuccess=()=>ok(q.result);q.onerror=()=>{bdP=null;mal(q.error)}}));
+const enBd=async(modo,f)=>{const d=await bd();return new Promise((ok,mal)=>{const t=d.transaction('voz',modo),q=f(t.objectStore('voz'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>mal(t.error)})};
+const claveV=x=>x.length+'-'+fnv(x);
+const grabado=x=>enBd('readonly',o=>o.get(claveV(x))).catch(()=>null);
+let obrera=null,pedido=0;const esperan=new Map();
+const julia=x=>new Promise((ok,mal)=>{if(!obrera){obrera=new Worker('julia-local.js',{type:'module'});
+  obrera.onmessage=e=>{const d=e.data;if(d.baja!=null){$('mioEst').textContent=d.baja<100?'Bajando la voz de Julia: '+d.baja+' %. Es una sola vez.':'Preparando la voz…';return}const q=esperan.get(d.id);esperan.delete(d.id);if(q)d.wav?q.ok(d.wav):q.mal(new Error(d.error))};
+  obrera.onerror=e=>{obrera=null;esperan.forEach(q=>q.mal(new Error(e.message||'voz')));esperan.clear()}}
+  const id=++pedido;esperan.set(id,{ok,mal});obrera.postMessage({id,t:x})});
+let grabando=false;
+const pendientes=async a=>{const f=[];for(const k in MIOS[a]||{})for(const x of parrafos(MIOS[a][k].t||''))if(!await grabado(x))f.push(x);return f};
+async function estadoMios(){const a=$('autor').value;if(!PROPIOS[a]||grabando)return;const n=Object.values(MIOS[a]||{}).filter(x=>parrafos(x.t||'').length).length,f=await pendientes(a);if(a!==$('autor').value||grabando)return;
+  $('mioGrabar').disabled=!f.length;$('mioEst').textContent=n+' de 20 misterios cargados. '+(f.length?'Falta grabar '+(f.length===1?'1 párrafo':f.length+' párrafos')+' con Julia. La primera vez baja unos 95 MB: conviene usar wifi.':n?'Todo grabado con Julia.':'')}
+const guardarMios=()=>{try{localStorage.setItem('rc-mios',JSON.stringify(MIOS));return true}catch(e){$('mioEst').textContent='No se pudo guardar: este navegador no tiene espacio o está en modo incógnito.';return false}};
+function abrirMio(){const x=(MIOS[$('autor').value]||{})[$('mioMis').value]||{};$('mioTxt').value=x.t||'';$('mioSrc').value=x.s||''}
+function verMios(){const a=$('autor').value,p=PROPIOS[a];$('mios').hidden=!p||!conRef;if(!p)return;
+  $('mioLink').hidden=!p.l;if(p.l){$('mioLink').href=p.l;$('mioLink').textContent=p.lt}
+  $('mioMis').value=st.serie+'-'+st.mist;abrirMio();estadoMios()}
+$('mioMis').innerHTML=['goz','lum','dol','glo'].map(k=>`<optgroup label="${SETS[k].n}">`+SETS[k].it.map((t,i)=>`<option value="${k}-${i+1}">${i+1}. ${t}</option>`).join('')+'</optgroup>').join('');
+$('mioMis').onchange=abrirMio;
+{let a='';try{a=localStorage.getItem('rc-autor')}catch(e){}$('autor').value=PROPIOS[a]||AUTORES_ORDEN.includes(a)?a:'jp2';miosListo=true;showRef();verMios()}
+let tMio=0;
+['mioTxt','mioSrc'].forEach(i=>$(i).addEventListener('input',()=>{const a=$('autor').value,k=$('mioMis').value;(MIOS[a]=MIOS[a]||{})[k]={t:$('mioTxt').value,s:$('mioSrc').value.trim()};if(!$('mioTxt').value.trim())delete MIOS[a][k];
+  if(guardarMios()){showRef();clearTimeout(tMio);tMio=setTimeout(estadoMios,400)}}));
+$('mioGrabar').onclick=async()=>{if(grabando)return;const a=$('autor').value;grabando=true;$('mioGrabar').disabled=true;pedirPantalla();let mal='';
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});const f=await pendientes(a);let n=0;for(const x of f){$('mioEst').textContent='Grabando con Julia: párrafo '+(++n)+' de '+f.length+'. Dejá esta pantalla abierta.';const w=await julia(x);await enBd('readwrite',o=>o.put(w,claveV(x)))}}
+  catch(e){console.error(e);mal='No se pudo terminar la grabación. Revisá la conexión y tocá de nuevo: sigue desde donde quedó. Mientras tanto, lee la voz del celular.'}
+  grabando=false;if(!running)soltarPantalla();await estadoMios();if(mal){$('mioEst').textContent=mal;$('mioGrabar').disabled=false}};
+
 let run=0,cola=[],pos=0;
-function detener(){run++;running=false;soltarPantalla();if(synth)try{synth.cancel()}catch(e){};if(audioActual){try{audioActual.pause()}catch(e){}audioActual=null};rezo.classList.remove('tuyo');mark(-1);$('go').textContent='Recemos juntos';st.mist=+$('desde').value;info()}
+function detener(){$('quienBio').hidden=true;run++;running=false;soltarPantalla();if(synth)try{synth.cancel()}catch(e){};if(audioActual){try{audioActual.pause()}catch(e){}audioActual=null};rezo.classList.remove('tuyo');mark(-1);$('go').textContent='Recemos juntos';st.mist=+$('desde').value;info()}
 function avanzar(){if(pos>=cola.length){fin();return}mostrar(cola[pos++]);$('go').textContent=pos>=cola.length?'Terminar':'Siguiente'}
 $('go').onclick=async()=>{habilitarAudio();pedirPantalla();
   if(st.modo==='sil'){
