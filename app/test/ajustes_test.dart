@@ -26,6 +26,9 @@ void main() {
     await tester.dragUntilVisible(
         find.text('SANTORAL'), find.byType(ListView).last, const Offset(0, -300));
     expect(find.text('ORACIÓN A MARÍA ROSA MÍSTICA'), findsOneWidget);
+    // el próximo santo puede quedar justo debajo del borde
+    await tester.dragUntilVisible(find.textContaining('Mañana, '),
+        find.byType(ListView).last, const Offset(0, -80));
     expect(find.textContaining('Mañana, '), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

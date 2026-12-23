@@ -79,6 +79,18 @@ const bajoTuAmparo = [
   "Bajo tu amparo nos acogemos, santa Madre de Dios; no desprecies las súplicas que te dirigimos en nuestras necesidades;",
   "antes bien, líbranos siempre de todos los peligros, ¡oh Virgen gloriosa y bendita!"
 ];
+const credoTexto = [
+  'Creo en Dios, Padre todopoderoso, Creador del cielo y de la tierra. Creo en Jesucristo, su único Hijo, nuestro Señor, que fue concebido por obra y gracia del Espíritu Santo, nació de santa María Virgen, padeció bajo el poder de Poncio Pilato, fue crucificado, muerto y sepultado, descendió a los infiernos, al tercer día resucitó de entre los muertos, subió a los cielos y está sentado a la derecha de Dios, Padre todopoderoso. Desde allí ha de venir a juzgar a vivos y muertos.',
+  'Creo en el Espíritu Santo, la santa Iglesia católica, la comunión de los santos, el perdón de los pecados, la resurrección de la carne y la vida eterna. Amén.',
+];
+
+/// Intenciones de las tres Avemarías del comienzo tradicional.
+const virtudesTexto = [
+  'Para que Dios nos aumente la fe.',
+  'Para que Dios nos aumente la esperanza.',
+  'Para que Dios nos aumente la caridad.',
+];
+
 const letaniasTexto = [
   ["Señor, ten piedad.", "Señor, ten piedad."],
   ["Cristo, ten piedad.", "Cristo, ten piedad."],
@@ -382,6 +394,22 @@ class _InicioState extends State<Inicio> {
   bool jaculatorias = true;
   bool letanias = false;
   bool aperturaTradicional = false;
+  bool credo = false;
+  bool virtudes = false;
+  bool get rezoCompleto =>
+      inicioYSalve &&
+      aperturaTradicional &&
+      credo &&
+      virtudes &&
+      jaculatorias &&
+      letanias;
+  /// Activa todas las partes opcionales, o vuelve al rezo breve.
+  void ponerCompleto(bool v) {
+    if (v) inicioYSalve = true;
+    aperturaTradicional = credo = virtudes = letanias = v;
+    jaculatorias = true;
+  }
+
   bool rosaMistica = false;
   int letra = 0; // 0 normal, 1 grande, 2 muy grande
   double get escala => const [1.0, 1.2, 1.4][letra];
@@ -434,6 +462,8 @@ class _InicioState extends State<Inicio> {
       jaculatorias = p.getBool('jaculatorias') ?? true;
       letanias = p.getBool('letanias') ?? false;
       aperturaTradicional = p.getBool('aperturaTradicional') ?? false;
+      credo = p.getBool('credo') ?? false;
+      virtudes = p.getBool('virtudes') ?? false;
       rosaMistica = p.getBool('rosaMistica') ?? false;
       letra = (p.getInt('letra') ?? 0).clamp(0, 2);
       velocidad = (p.getInt('velocidad') ?? 1).clamp(0, 2);
@@ -469,6 +499,8 @@ class _InicioState extends State<Inicio> {
     await p.setBool('jaculatorias', jaculatorias);
     await p.setBool('letanias', letanias);
     await p.setBool('aperturaTradicional', aperturaTradicional);
+    await p.setBool('credo', credo);
+    await p.setBool('virtudes', virtudes);
     await p.setBool('rosaMistica', rosaMistica);
     await p.setInt('letra', letra);
     await p.setInt('velocidad', velocidad);
@@ -802,10 +834,14 @@ class _InicioState extends State<Inicio> {
     if (inicioYSalve) {
       par(x.cruz, 0, -1, true);
       par(x.pesame, 0, -1, true);
+      if (credo) par(credoTexto, 0, -1, true);
       // comienzo tradicional (opcional); si no, se pasa directo al anuncio
       if (aperturaTradicional) {
         par(x.pn, 0, 0, true);
         for (var i = 1; i <= 3; i++) {
+          if (virtudes) {
+            p.add(Paso(virtudesTexto[i - 1], 'Intención', Lado.guia, 0, i));
+          }
           par(x.ave, 0, i, true);
         }
         par(x.gl, 0, -1, true);
@@ -1743,6 +1779,18 @@ class _AjustesState extends State<Ajustes> {
                   style: TextStyle(color: cSuave, fontSize: 13)),
             ],
             const SizedBox(height: 14),
+            OutlinedButton.icon(
+              icon: Icon(e.rezoCompleto ? Icons.undo : Icons.done_all),
+              label: Text(e.rezoCompleto
+                  ? 'Volver al rezo breve'
+                  : 'Activar el rezo completo'),
+              onPressed: () =>
+                  _cambiarRezo(() => e.ponerCompleto(!e.rezoCompleto)),
+            ),
+            Text(
+                'Con un toque activa el comienzo tradicional, el Credo, las intenciones, las jaculatorias y las letanías.',
+                style: TextStyle(color: cSuave, fontSize: 13)),
+            const SizedBox(height: 14),
             SegmentedButton<bool>(
               segments: const [
                 ButtonSegment(value: false, label: Text('Comienzo breve')),
@@ -1753,10 +1801,41 @@ class _AjustesState extends State<Ajustes> {
                 e.aperturaTradicional = s.first;
                 // necesita las oraciones de inicio, así que las activa
                 if (s.first) e.inicioYSalve = true;
+                if (!s.first) e.virtudes = false;
               }),
             ),
             Text(
                 'El tradicional suma, después del Pésame, un Padrenuestro, tres Avemarías y un Gloria.',
+                style: TextStyle(color: cSuave, fontSize: 13)),
+            const SizedBox(height: 14),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: true, label: Text('Con Credo')),
+                ButtonSegment(value: false, label: Text('Sin Credo')),
+              ],
+              selected: {e.credo},
+              onSelectionChanged: (s) => _cambiarRezo(() {
+                e.credo = s.first;
+                if (s.first) e.inicioYSalve = true;
+              }),
+            ),
+            Text(
+                'Se reza después del Pésame.',
+                style: TextStyle(color: cSuave, fontSize: 13)),
+            const SizedBox(height: 14),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: true, label: Text('Con intenciones')),
+                ButtonSegment(value: false, label: Text('Sin intenciones')),
+              ],
+              selected: {e.virtudes},
+              onSelectionChanged: (s) => _cambiarRezo(() {
+                e.virtudes = s.first;
+                if (s.first) e.inicioYSalve = e.aperturaTradicional = true;
+              }),
+            ),
+            Text(
+                'La guía pide la fe, la esperanza y la caridad antes de cada una de las tres Avemarías del comienzo tradicional.',
                 style: TextStyle(color: cSuave, fontSize: 13)),
             const SizedBox(height: 14),
             SegmentedButton<bool>(
@@ -1953,7 +2032,9 @@ class _AjustesState extends State<Ajustes> {
               value: e.inicioYSalve,
               onChanged: (v) => _cambiar(() {
                 e.inicioYSalve = v;
-                if (!v) e.aperturaTradicional = false;
+                if (!v) {
+                  e.aperturaTradicional = e.credo = e.virtudes = false;
+                }
               }),
             ),
             const SizedBox(height: 24),

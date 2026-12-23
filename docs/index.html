@@ -474,11 +474,23 @@ html.noche .masorigen{color:#8ab4f8}
         <button id="mioGrabar" class="btn-compartir" type="button">Grabar con la voz de Julia</button>
         <p class="mini" id="mioEst" role="status"></p>
       </details>
+      <button id="completo" class="btn-compartir" type="button" style="margin-top:12px">Activar el rezo completo</button>
+      <p class="mini" id="complTxt">Con un toque activa el comienzo tradicional, el Credo, las intenciones, las jaculatorias y las letanías.</p>
       <div class="seg" role="group" aria-label="Comienzo del rezo" style="margin-top:12px">
         <button id="aNo" aria-pressed="true">Comienzo breve</button>
         <button id="aSi" aria-pressed="false">Comienzo tradicional</button>
       </div>
       <p class="mini">El tradicional suma, después del Pésame, un Padrenuestro, tres Avemarías y un Gloria. El breve pasa directo al primer misterio.</p>
+      <div class="seg" role="group" aria-label="Credo" style="margin-top:10px">
+        <button id="cCon" aria-pressed="false">Con Credo</button>
+        <button id="cSin" aria-pressed="true">Sin Credo</button>
+      </div>
+      <p class="mini">Se reza después del Pésame.</p>
+      <div class="seg" role="group" aria-label="Fe, esperanza y caridad" style="margin-top:10px">
+        <button id="vCon" aria-pressed="false">Con intenciones</button>
+        <button id="vSin" aria-pressed="true">Sin intenciones</button>
+      </div>
+      <p class="mini">La guía pide la fe, la esperanza y la caridad antes de cada una de las tres Avemarías del comienzo tradicional.</p>
             <div class="seg" role="group" aria-label="Jaculatorias" style="margin-top:12px">
         <button id="jCon" aria-pressed="true">Con jaculatorias</button>
         <button id="jSin" aria-pressed="false">Sin jaculatorias</button>
@@ -663,6 +675,8 @@ const setRef=v=>{conRef=v;$('rCon').setAttribute('aria-pressed',v);$('rSin').set
 if($('rCon')){$('rCon').onclick=()=>setRef(true);$('rSin').onclick=()=>setRef(false)}
 const showRef=()=>{const r=refDe(st.serie,st.mist);$('reflTxt').textContent=!conRef?'Sin reflexiones: cada decena empieza después del anuncio del misterio.':(r?r.t:PROPIOS[$('autor').value]?'':AUT[$('autor').value]+' no tiene reflexión sobre este misterio: la decena empieza después del anuncio.');const pa=PROPIOS[$('autor').value];$('autorBio').textContent=conRef?(BIO[$('autor').value]||''):'';$('reflSrc').textContent=r?r.s:''};
 
+const CREDO=['Creo en Dios, Padre todopoderoso, Creador del cielo y de la tierra. Creo en Jesucristo, su único Hijo, nuestro Señor, que fue concebido por obra y gracia del Espíritu Santo, nació de santa María Virgen, padeció bajo el poder de Poncio Pilato, fue crucificado, muerto y sepultado, descendió a los infiernos, al tercer día resucitó de entre los muertos, subió a los cielos y está sentado a la derecha de Dios, Padre todopoderoso. Desde allí ha de venir a juzgar a vivos y muertos.','Creo en el Espíritu Santo, la santa Iglesia católica, la comunión de los santos, el perdón de los pecados, la resurrección de la carne y la vida eterna. Amén.'];
+const VIRT=['Para que Dios nos aumente la fe.','Para que Dios nos aumente la esperanza.','Para que Dios nos aumente la caridad.'];
 const PN=['Padre nuestro, que estás en el cielo, santificado sea tu nombre; venga a nosotros tu reino; hágase tu voluntad en la tierra como en el cielo.','Danos hoy nuestro pan de cada día; perdona nuestras ofensas, como también nosotros perdonamos a los que nos ofenden; no nos dejes caer en la tentación, y líbranos del mal. Amén.'];
 const AVE=['Dios te salve, María, llena eres de gracia, el Señor es contigo; bendita tú eres entre todas las mujeres, y bendito es el fruto de tu vientre, Jesús.','Santa María, Madre de Dios, ruega por nosotros, pecadores, ahora y en la hora de nuestra muerte. Amén.'];
 const GL=['Gloria al Padre, y al Hijo, y al Espíritu Santo.','Como era en el principio, ahora y siempre, por los siglos de los siglos. Amén.'];
@@ -741,7 +755,7 @@ const dHoy=new Date().getDay();
 const HOY=['glo','goz','dol','glo','lum','dol','goz'][dHoy];
 
 // estado
-const st={guia:'m',modo:'rez',mist:1,serie:HOY,largo:'completa',jac:'con',esc:1,let:'sin',ape:'sin'};
+const st={guia:'m',modo:'rez',mist:1,serie:HOY,largo:'completa',jac:'con',esc:1,let:'sin',ape:'sin',cre:'sin',vir:'sin'};
 const MIS=n=>{const S=SETS[st.serie],tit=ORD[n]+' misterio '+S.sg,it=S.it[n-1];return{t:tit,s:it,c:(S.cit||[])[n-1]||'',a:tit+': '+it.charAt(0).toLowerCase()+it.slice(1)+'.',l:LECT[st.serie+'-'+n]||(st.serie==='goz'?LECT[n]:null)}};
 const ser=$('serie');ser.innerHTML=Object.entries(SETS).map(([k,v])=>`<option value="${k}">${v.n} · ${v.d}${k===HOY?' (hoy)':''}</option>`).join('');ser.value=HOY;
 const MODOS={rez:'La app reza a dos voces y vos rezás junto con la segunda voz. En cada misterio se turnan quién empieza.',sil:'Rezo personal sin sonido: tocá “Siguiente” o el texto para avanzar oración por oración.'};
@@ -778,8 +792,9 @@ function pasos(){
  {const it=(st.int||'').trim().replace(/[.\s]+$/,'');if(it)P.push({t:'Ofrecemos este Rosario por '+it+'.',q:lab('guia'),lado:'guia',m:$('ext').checked?0:+$('desde').value,b:-1});}
  if($('ext').checked){
   par(CRUZ,0,-1,true);par(PESAME,0,-1,true);
+  if(st.cre==='con')par(CREDO,0,-1,true);
   // comienzo tradicional (opcional); si no, se pasa directo al anuncio del misterio
-  if(st.ape==='con'){par(PN,0,0,true);for(let i=1;i<=3;i++)par(AVE,0,i,true);par(GL,0,-1,true)}
+  if(st.ape==='con'){par(PN,0,0,true);for(let i=1;i<=3;i++){if(st.vir==='con')P.push({t:VIRT[i-1],q:'Intención',lado:'guia',m:0,b:i});par(AVE,0,i,true)}par(GL,0,-1,true)}
  }
  for(let m=+$('desde').value;m<=5;m++){
   const M=MIS(m),ig=m%2===1;
@@ -993,7 +1008,7 @@ const JAC=['Oh Jesús mío, perdona nuestros pecados, líbranos del fuego del in
  const gu=(k,v)=>{try{localStorage.setItem('rc-'+k,v)}catch(e){}},le=(k,d)=>{try{return localStorage.getItem('rc-'+k)||d}catch(e){return d}};
  const marca=(ids,k)=>ids.forEach((id,j)=>$(id)&&$(id).setAttribute('aria-pressed',j===k));
  const setLargo=v=>{st.largo=v;marca(['lCom','lBre'],v==='breve'?1:0);gu('largo',v);if(typeof showRef==='function')showRef()};
- const setJac=v=>{st.jac=v;marca(['jCon','jSin'],v==='con'?0:1);gu('jac',v)};
+ const setJac=v=>{st.jac=v;marca(['jCon','jSin'],v==='con'?0:1);gu('jac',v);verCompl()};
  const ESC=[1,1.2,1.4];
  const setEsc=k=>{st.esc=ESC[k];document.documentElement.style.setProperty('--esc',ESC[k]);marca(['tN','tG','tM'],k);gu('esc',String(k))};
  const det=()=>{if(typeof running!=='undefined'&&running&&typeof detener==='function')detener()};
@@ -1001,13 +1016,21 @@ const JAC=['Oh Jesús mío, perdona nuestros pecados, líbranos del fuego del in
  if($('jCon')){$('jCon').onclick=()=>{det();setJac('con')};$('jSin').onclick=()=>{det();setJac('sin')}}
  if($('tN')){$('tN').onclick=()=>setEsc(0);$('tG').onclick=()=>setEsc(1);$('tM').onclick=()=>setEsc(2)}
  setLargo(le('largo','completa'));setJac(le('jac','con'));setEsc(+le('esc','0')||0);
- const setApe=v=>{st.ape=v;marca(['aNo','aSi'],v==='con'?1:0);gu('ape',v)};
+ const setApe=v=>{st.ape=v;marca(['aNo','aSi'],v==='con'?1:0);gu('ape',v);verCompl()};
+ const setCre=v=>{st.cre=v;marca(['cCon','cSin'],v==='con'?0:1);gu('cre',v);verCompl()};
+ const setVir=v=>{st.vir=v;marca(['vCon','vSin'],v==='con'?0:1);gu('vir',v);verCompl()};
+ // un solo botón activa todas las partes opcionales, o vuelve al rezo breve
+ function esCompl(){return $('ext').checked&&['ape','cre','vir','jac','let'].every(k=>st[k]==='con')}
+ function verCompl(){$('completo').textContent=esCompl()?'Volver al rezo breve':'Activar el rezo completo';$('completo').setAttribute('aria-pressed',esCompl())}
+ $('completo').onclick=()=>{det();const v=esCompl()?'sin':'con';if(v==='con')$('ext').checked=true;setApe(v);setCre(v);setVir(v);setLet(v);setJac('con')};
+ $('cCon').onclick=()=>{det();$('ext').checked=true;setCre('con')};$('cSin').onclick=()=>{det();setCre('sin')};
+ $('vCon').onclick=()=>{det();$('ext').checked=true;setApe('con');setVir('con')};$('vSin').onclick=()=>{det();setVir('sin')};
  // el comienzo tradicional necesita las oraciones de inicio, así que las activa
- $('aNo').onclick=()=>{det();setApe('sin')};$('aSi').onclick=()=>{det();$('ext').checked=true;setApe('con')};
- const setLet=v=>{st.let=v;marca(['lCon','lSin'],v==='con'?0:1);gu('let',v)};
+ $('aNo').onclick=()=>{det();setApe('sin');setVir('sin')};$('aSi').onclick=()=>{det();$('ext').checked=true;setApe('con')};
+ const setLet=v=>{st.let=v;marca(['lCon','lSin'],v==='con'?0:1);gu('let',v);verCompl()};
  if($('lCon')){$('lCon').onclick=()=>{det();setLet('con')};$('lSin').onclick=()=>{det();setLet('sin')}}
  setLet(le('let','sin'));
- setApe(le('ape','sin'));$('ext').addEventListener('change',()=>{if(!$('ext').checked)setApe('sin')});
+ setApe(le('ape','sin'));setCre(le('cre','sin'));setVir(le('vir','sin'));$('ext').addEventListener('change',()=>{if(!$('ext').checked){setApe('sin');setCre('sin');setVir('sin')}verCompl()});
  const setRm=v=>{st.rm=v;marca(['rmCon','rmSin'],v==='con'?0:1);gu('rm',v)};
  if($('rmCon')){$('rmCon').onclick=()=>{det();setRm('con')};$('rmSin').onclick=()=>{det();setRm('sin')}}
  setRm(le('rm','sin'));
