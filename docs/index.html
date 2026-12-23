@@ -976,7 +976,7 @@ const LET={"TRES_AVE": [["Dios te salve, María, Hija de Dios Padre, llena eres 
 const TXT='Te invito a rezar el Rosario conmigo con Mi Rosario, para rezarlo a dos voces. Recemos juntos: '+URL_WEB+'?c=3';
 b.addEventListener('click',async()=>{
 // primero intenta mandar la tarjeta con el logo y el nombre, con el enlace en el texto
-try{if(navigator.canShare){const r=await fetch('og.png');if(r.ok){const f=new File([await r.blob()],'mi-rosario.png',{type:'image/png'});const df={files:[f],title:'Mi Rosario',text:TXT};if(navigator.canShare(df)){await navigator.share(df);return}}}}catch(e){if(e&&e.name==='AbortError')return}
+try{if(navigator.canShare){const r=await fetch('mr-compartir-cel.png');if(r.ok){const f=new File([await r.blob()],'mi-rosario.png',{type:'image/png'});const df={files:[f],title:'Mi Rosario',text:TXT};if(navigator.canShare(df)){await navigator.share(df);return}}}}catch(e){if(e&&e.name==='AbortError')return}
 try{if(navigator.share){await navigator.share({title:'Mi Rosario',text:TXT});return}}catch(e){if(e&&e.name==='AbortError')return}
 try{await navigator.clipboard.writeText(URL_WEB);n.textContent='Enlace copiado: '+URL_WEB}catch(e){n.textContent='Copiá este enlace: '+URL_WEB}n.hidden=false});})();
 
