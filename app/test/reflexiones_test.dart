@@ -9,7 +9,7 @@ void main() {
   test('cada autor tiene los veinte misterios, su descripción y sus audios',
       () {
     final d = Datos(jsonDecode(File('assets/data.json').readAsStringSync()));
-    expect(d.autores.first, 'jp2');
+    expect(d.autores.first, 'escriva');
     for (final a in d.autores) {
       expect(d.bio[a], isNotEmpty);
       for (final s in Datos.series) {
@@ -25,10 +25,10 @@ void main() {
     }
   });
 
-  testWidgets('la descripción se ve en la reflexión de san Juan Pablo II',
+  testWidgets('la descripción se ve en la reflexión de san Josemaría Escrivá',
       (tester) async {
     SharedPreferences.setMockInitialValues(
-        {'modo': 2, 'inicioYSalve': false, 'autor': 'agustin'});
+        {'modo': 2, 'inicioYSalve': false, 'autor2': 'jp2'});
     tester.view.physicalSize = const Size(720, 1280);
     tester.view.devicePixelRatio = 2.0;
     await tester.pumpWidget(const RosarioApp());
@@ -41,16 +41,16 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Recemos juntos'));
     await tester.pump();
     for (var i = 0; i < 2; i++) {
-      expect(find.textContaining('Papa entre 1978 y 2005'), findsNothing);
+      expect(find.textContaining('Sacerdote español (1902-1975)'), findsNothing);
       await tester.tap(find.text('Siguiente'));
       await tester.pump();
     }
-    expect(find.text('Reflexión · Inspirada en san Juan Pablo II'),
+    expect(find.text('Reflexión · Inspirada en san Josemaría Escrivá'),
         findsOneWidget);
-    expect(find.textContaining('Papa entre 1978 y 2005'), findsOneWidget);
+    expect(find.textContaining('Sacerdote español (1902-1975)'), findsOneWidget);
     await tester.tap(find.text('Siguiente'));
     await tester.pump();
-    expect(find.textContaining('Papa entre 1978 y 2005'), findsNothing);
+    expect(find.textContaining('Sacerdote español (1902-1975)'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

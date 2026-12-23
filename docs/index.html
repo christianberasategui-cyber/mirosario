@@ -635,9 +635,9 @@ const AUTORES_ORDEN=['agustin','bernardo','tomas','leon13'];
 // suena la reflexión del autor elegido; en los autores con derechos suena el texto que cargó la persona o, si falta, la reflexión inspirada en él
 // autores con derechos vigentes: la app trae el lugar y cada persona carga sus textos, que no salen del dispositivo
 const PROPIOS={
+ escriva:{n:'San Josemaría Escrivá',en:'en san Josemaría Escrivá',de:'en san Josemaría Escrivá',l:'https://escriva.org/es/santo-rosario/',lt:'Abrir Santo Rosario'},
  jp2:{n:'San Juan Pablo II',en:'en san Juan Pablo II',de:'en san Juan Pablo II (carta Rosarium Virginis Mariae)',l:'https://www.vatican.va/content/john-paul-ii/es/apost_letters/2002/documents/hf_jp-ii_apl_20021016_rosarium-virginis-mariae.html',lt:'Abrir Rosarium Virginis Mariae'},
- guardini:{n:'Romano Guardini',en:'en Romano Guardini',de:'en Romano Guardini'},
- escriva:{n:'San Josemaría Escrivá',en:'en san Josemaría Escrivá',de:'en san Josemaría Escrivá',l:'https://escriva.org/es/santo-rosario/',lt:'Abrir Santo Rosario'}};
+ guardini:{n:'Romano Guardini',en:'en Romano Guardini',de:'en Romano Guardini'}};
 // quién es cada autor: se muestra en pantalla y nunca se lee en voz alta
 const BIO={
  jp2:'Papa entre 1978 y 2005, nacido en Polonia (1920-2005). En 2002 propuso los misterios luminosos.',
@@ -650,7 +650,7 @@ const BIO={
 let MIOS={};try{MIOS=JSON.parse(localStorage.getItem('rc-mios'))||{}}catch(e){}
 const parrafos=t=>t.replace(/\r/g,'').split(/\n\s*\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
 const mio=(a,k)=>{const x=(MIOS[a]||{})[k],P=x?parrafos(x.t||''):[];return P.length?{P:st.largo==='breve'?P.slice(0,1):P,s:x.s||''}:null};
-const elegidas=(serie,m)=>{if(!conRef)return[];const R=REF[serie+'-'+m];let a=$('autor')?$('autor').value:'jp2';if(PROPIOS[a]){const x=mio(a,serie+'-'+m);const y=(INSP[serie+'-'+m]||{})[a];if(!x&&y){const Q=y.split('\n\n'),q=st.largo==='breve'?Q.slice(0,1):Q;return[{t:q.join('\n\n'),a:'Inspirada '+PROPIOS[a].en,id:a,s:'Reflexión escrita para Mi Rosario, inspirada '+PROPIOS[a].de+'. No es una cita del autor.',au:q.map((_,i)=>serie+'-'+m+'-'+a+'-'+i)}]}if(x)return[{t:x.P.join('\n\n'),a:PROPIOS[a].n,s:PROPIOS[a].n+(x.s?', '+x.s:'')+'. Texto cargado por vos.',id:a,propio:1}];a='agustin'}if(!R||!R[a])return[];const np=st.largo==='breve'?1:R[a].t.split('\n\n').length;return[{t:(st.largo==='breve'?R[a].t.split('\n\n')[0]:R[a].t),a:AUT[a],id:a,s:AUT[a]+', '+R[a].s+'. Traducción propia.',au:Array.from({length:np},(_,i)=>serie+'-'+m+'-'+a+'-'+i)}]};
+const elegidas=(serie,m)=>{if(!conRef)return[];const R=REF[serie+'-'+m];let a=$('autor')?$('autor').value:'escriva';if(PROPIOS[a]){const x=mio(a,serie+'-'+m);const y=(INSP[serie+'-'+m]||{})[a];if(!x&&y){const Q=y.split('\n\n'),q=st.largo==='breve'?Q.slice(0,1):Q;return[{t:q.join('\n\n'),a:'Inspirada '+PROPIOS[a].en,id:a,s:'Reflexión escrita para Mi Rosario, inspirada '+PROPIOS[a].de+'. No es una cita del autor.',au:q.map((_,i)=>serie+'-'+m+'-'+a+'-'+i)}]}if(x)return[{t:x.P.join('\n\n'),a:PROPIOS[a].n,s:PROPIOS[a].n+(x.s?', '+x.s:'')+'. Texto cargado por vos.',id:a,propio:1}];a='agustin'}if(!R||!R[a])return[];const np=st.largo==='breve'?1:R[a].t.split('\n\n').length;return[{t:(st.largo==='breve'?R[a].t.split('\n\n')[0]:R[a].t),a:AUT[a],id:a,s:AUT[a]+', '+R[a].s+'. Traducción propia.',au:Array.from({length:np},(_,i)=>serie+'-'+m+'-'+a+'-'+i)}]};
 const refDe=(serie,m)=>elegidas(serie,m)[0]||null;
 const refList=()=>{};
 if($('autor')){{const g=(t,L)=>`<optgroup label="${t}">`+L.map(([a,n])=>`<option value="${a}">${n}</option>`).join('')+'</optgroup>';$('autor').innerHTML=g('Reflexiones inspiradas en',Object.entries(PROPIOS).map(([a,x])=>[a,x.n]))+g('Textos del autor',AUTORES_ORDEN.filter(a=>AUT[a]).map(a=>[a,AUT[a]]))}$('autor').onchange=()=>{try{localStorage.setItem('rc-autor',$('autor').value)}catch(e){}if(running)detener();showRef();verMios()}}
@@ -935,7 +935,7 @@ function verMios(){const a=$('autor').value,p=PROPIOS[a];$('mios').hidden=!p||!c
   $('mioMis').value=st.serie+'-'+st.mist;abrirMio();estadoMios()}
 $('mioMis').innerHTML=['goz','lum','dol','glo'].map(k=>`<optgroup label="${SETS[k].n}">`+SETS[k].it.map((t,i)=>`<option value="${k}-${i+1}">${i+1}. ${t}</option>`).join('')+'</optgroup>').join('');
 $('mioMis').onchange=abrirMio;
-{let a='';try{a=localStorage.getItem('rc-autor')}catch(e){}$('autor').value=PROPIOS[a]||AUTORES_ORDEN.includes(a)?a:'jp2';miosListo=true;showRef();verMios()}
+{let a='';try{a=localStorage.getItem('rc-autor')}catch(e){}$('autor').value=PROPIOS[a]||AUTORES_ORDEN.includes(a)?a:'escriva';miosListo=true;showRef();verMios()}
 let tMio=0;
 ['mioTxt','mioSrc'].forEach(i=>$(i).addEventListener('input',()=>{const a=$('autor').value,k=$('mioMis').value;(MIOS[a]=MIOS[a]||{})[k]={t:$('mioTxt').value,s:$('mioSrc').value.trim()};if(!$('mioTxt').value.trim())delete MIOS[a][k];
   if(guardarMios()){showRef();clearTimeout(tMio);tMio=setTimeout(estadoMios,400)}}));
