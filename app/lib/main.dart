@@ -2168,7 +2168,7 @@ class Acerca extends StatelessWidget {
             'Contacto y sugerencias: christian.berasategui@gmail.com'),
         const SizedBox(height: 12),
         Text(
-            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias) y reflexiones escritas para Mi Rosario con ayuda de IA, inspiradas en san Juan Pablo II, Romano Guardini y san Josemaría Escrivá (no son citas). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons) e imágenes propias generadas con IA en Canva; créditos abajo. El rosario usa voces neuronales libres de Piper: Carlfm (España, datos de dominio público) y Julia (publicada por PabloLXX en Hugging Face, licencia MIT).',
+            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias) y reflexiones escritas para Mi Rosario con ayuda de IA, inspiradas en san Juan Pablo II, Romano Guardini y san Josemaría Escrivá (no son citas). Lecturas bíblicas de los veinte misterios: traducción de Félix Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons) e imágenes propias generadas con IA en Canva; créditos abajo. El rosario usa voces neuronales libres de Piper: Carlfm (España, datos de dominio público) y Julia (publicada por PabloLXX en Hugging Face, licencia MIT).',
             style: TextStyle(color: cSuave)),
         const SizedBox(height: 18),
         const Text('CRÉDITOS DE LAS IMÁGENES',
