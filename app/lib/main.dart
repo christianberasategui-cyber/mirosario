@@ -221,6 +221,10 @@ class Datos {
   final Map<String, String> santoral;
   final List<List<dynamic>> fiestas;
   final Map<String, String> aut;
+  /// Quién es cada autor: se muestra en pantalla y nunca se lee en voz alta.
+  final Map<String, String> bio;
+  /// Autores con derechos vigentes: sus reflexiones se escribieron para la app, inspiradas en ellos.
+  final Set<String> inspirados;
 
   Datos(Map<String, dynamic> j)
       : sets = Map<String, dynamic>.from(j['SETS']),
@@ -236,6 +240,8 @@ class Datos {
         ref = Map<String, dynamic>.from(j['REF']),
         pint = Map<String, dynamic>.from(j['PINT']),
         aut = Map<String, String>.from(j['AUT']),
+        bio = Map<String, String>.from(j['BIO'] ?? const {}),
+        inspirados = Set<String>.from(j['INSP'] ?? const []),
         nota = Map<String, String>.from(j['NOTA'] ?? const {}),
         santoral = Map<String, String>.from(j['SANTORAL'] ?? const {}),
         fiestas = [
@@ -304,12 +310,17 @@ class Datos {
     return (
       texto: v['t'] as String,
       fuente: v['s'] as String,
-      autor: aut[autor] ?? autor
+      autor: inspirados.contains(autor)
+          ? 'Inspirada en ${(aut[autor] ?? autor).replaceFirst('San ', 'san ')}'
+          : aut[autor] ?? autor
     );
   }
 
   /// Solo los autores con reflexión en los veinte misterios.
   static const ordenAutores = [
+    'jp2',
+    'guardini',
+    'escriva',
     'agustin',
     'bernardo',
     'tomas',
@@ -337,8 +348,10 @@ class Paso {
   final List<String>? audio;
   // la reflexión la lee siempre Julia
   final bool reflexion;
+  // quién es el autor de la reflexión: solo en pantalla
+  final String bio;
   const Paso(this.texto, this.quien, this.lado, this.misterio, this.cuenta,
-      {this.otraVoz = false, this.audio, this.reflexion = false});
+      {this.otraVoz = false, this.audio, this.reflexion = false, this.bio = ''});
 }
 
 enum Modo { escuchar, rezar, silencio }
@@ -371,7 +384,7 @@ class _InicioState extends State<Inicio> {
   bool rosaMistica = false;
   int letra = 0; // 0 normal, 1 grande, 2 muy grande
   double get escala => const [1.0, 1.2, 1.4][letra];
-  String autor = 'agustin';
+  String autor = 'jp2';
   String? vozGuia, vozGrupo;
   int velocidad = 1; // 0 lenta, 1 normal, 2 rápida
   double get factorVel => const [0.8, 1.0, 1.2][velocidad];
@@ -409,9 +422,10 @@ class _InicioState extends State<Inicio> {
     final p = await SharedPreferences.getInstance();
     setState(() {
       d = Datos(j);
-      autor = p.getString('autor') ?? 'agustin';
-      // si quedó guardado un autor que ya no se ofrece, vuelve a san Agustín
-      if (!Datos.ordenAutores.contains(autor)) autor = 'agustin';
+      // la clave es nueva para que san Juan Pablo II quede como autor inicial
+      autor = p.getString('autor2') ?? 'jp2';
+      // si quedó guardado un autor que ya no se ofrece, vuelve al inicial
+      if (!Datos.ordenAutores.contains(autor)) autor = 'jp2';
       guiaHombre = false; // siempre arranca con guía mujer (Julia)
       inicioYSalve = p.getBool('inicioYSalve') ?? true;
       conReflexion = p.getBool('conReflexion') ?? true;
@@ -445,7 +459,7 @@ class _InicioState extends State<Inicio> {
 
   Future<void> _guardar() async {
     final p = await SharedPreferences.getInstance();
-    await p.setString('autor', autor);
+    await p.setString('autor2', autor);
     await p.setBool('guiaHombre', guiaHombre);
     await p.setBool('inicioYSalve', inicioYSalve);
     await p.setBool('conReflexion', conReflexion);
@@ -801,6 +815,7 @@ class _InicioState extends State<Inicio> {
         p.add(Paso(reflBreve ? r.texto.split('\n\n').first : r.texto,
             'Reflexión · ${r.autor}', Lado.guia, m, -1,
             reflexion: true,
+            bio: x.bio[autor] ?? '',
             audio: [for (var i = 0; i < np; i++) '$serie-$m-$autor-$i']));
       }
       par(x.pn, m, 0, iniciaGuia);
@@ -1459,7 +1474,7 @@ class _InicioState extends State<Inicio> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(p?.quien ?? 'Listo para comenzar',
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                       fontSize: 14,
@@ -1470,11 +1485,24 @@ class _InicioState extends State<Inicio> {
           const SizedBox(height: 6),
           Expanded(
             child: SingleChildScrollView(
-              child: Text(
-                  p?.texto ??
-                      'Elegí cómo rezar en Ajustes y tocá “Recemos juntos”.',
-                  style: TextStyle(
-                      fontSize: 16 * escala, height: 1.5, color: cTinta)),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (p != null && p.bio.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(p.bio,
+                            style: TextStyle(
+                                fontSize: 13, height: 1.4, color: cSuave)),
+                      ),
+                    Text(
+                        p?.texto ??
+                            'Elegí cómo rezar en Ajustes y tocá “Recemos juntos”.',
+                        style: TextStyle(
+                            fontSize: 16 * escala,
+                            height: 1.5,
+                            color: cTinta)),
+                  ]),
             ),
           ),
         ]),
@@ -1683,8 +1711,10 @@ class _AjustesState extends State<Ajustes> {
                   for (final a in x.autores)
                     DropdownMenuItem(value: a, child: Text(x.aut[a]!))
                 ],
-                onChanged: (v) => _cambiarRezo(() => e.autor = v ?? 'agustin'),
+                onChanged: (v) => _cambiarRezo(() => e.autor = v ?? 'jp2'),
               ),
+              Text(x.bio[e.autor] ?? '',
+                  style: TextStyle(color: cSuave, fontSize: 13)),
               const SizedBox(height: 6),
               SegmentedButton<bool>(
                 segments: const [
@@ -1697,7 +1727,9 @@ class _AjustesState extends State<Ajustes> {
                     _cambiarRezo(() => e.reflBreve = s.first),
               ),
               Text(
-                  'Suena solo la reflexión del autor elegido.',
+                  x.inspirados.contains(e.autor)
+                      ? 'Reflexiones escritas para Mi Rosario, inspiradas en este autor. No son citas.'
+                      : 'Suena solo la reflexión del autor elegido.',
                   style: TextStyle(color: cSuave, fontSize: 13)),
             ],
             const SizedBox(height: 14),
@@ -1959,7 +1991,7 @@ class Acerca extends StatelessWidget {
             'Contacto y sugerencias: christian.berasategui@gmail.com'),
         const SizedBox(height: 12),
         Text(
-            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons) e imágenes propias generadas con IA en Canva; créditos abajo. El rosario usa voces neuronales libres de Piper: Carlfm (España, datos de dominio público) y Julia (publicada por PabloLXX en Hugging Face, licencia MIT).',
+            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias) y reflexiones escritas para Mi Rosario con ayuda de IA, inspiradas en san Juan Pablo II, Romano Guardini y san Josemaría Escrivá (no son citas). Lecturas bíblicas de los misterios gozosos: traducción de Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons) e imágenes propias generadas con IA en Canva; créditos abajo. El rosario usa voces neuronales libres de Piper: Carlfm (España, datos de dominio público) y Julia (publicada por PabloLXX en Hugging Face, licencia MIT).',
             style: TextStyle(color: cSuave)),
         const SizedBox(height: 18),
         const Text('CRÉDITOS DE LAS IMÁGENES',
