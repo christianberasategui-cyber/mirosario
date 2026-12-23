@@ -778,6 +778,10 @@ function info(){
 }
 const seg=(ids,key,vals)=>ids.forEach((id,k)=>$(id).onclick=()=>{if(running)detener();st[key]=vals[k];ids.forEach((j,m)=>$(j).setAttribute('aria-pressed',m===k));info()});
 let running=false;
+// pausa: el rezo queda congelado donde está; al continuar sigue desde ahí
+let pausado=false,nPausas=0,enEspera=[];
+const sigue=()=>pausado?new Promise(z=>enEspera.push(z)):Promise.resolve();
+const soltarPausa=()=>{pausado=false;const E=enEspera;enEspera=[];E.forEach(f=>f())};
 seg(['vh','vm'],'guia',['h','m']);seg(['mRez','mSil'],'modo',['rez','sil']);
 $('desde').onchange=()=>{st.mist=+$('desde').value;info()};
 ser.onchange=()=>{st.serie=ser.value;info()};
@@ -827,8 +831,8 @@ function mostrar(p){
 let wl=null;
 const pedirPantalla=async()=>{try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}};
 const soltarPantalla=()=>{try{if(wl)wl.release()}catch(e){}wl=null};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&typeof running!=='undefined'&&running)pedirPantalla()});
-function fin(){$('quienBio').hidden=true;soltarPantalla();running=false;rezo.classList.remove('tuyo');markD(6);mark(12);$('quien').textContent='Fin del rosario';$('txt').textContent='Rezaste los cinco misterios '+SETS[st.serie].n.toLowerCase()+'.';$('go').textContent='Recemos juntos'}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&typeof running!=='undefined'&&running&&!pausado)pedirPantalla()});
+function fin(){soltarPausa();$('quienBio').hidden=true;soltarPantalla();running=false;rezo.classList.remove('tuyo');markD(6);mark(12);$('quien').textContent='Fin del rosario';$('txt').textContent='Rezaste los cinco misterios '+SETS[st.serie].n.toLowerCase()+'.';$('go').textContent='Recemos juntos'}
 
 // voces del dispositivo (provisorias): se prefieren las naturales/neuronales en castellano rioplatense
 let voces=[];const synth=window.speechSynthesis;const elegida={h:'',m:''};
@@ -861,7 +865,9 @@ cargar();if(synth)synth.onvoiceschanged=cargar;setTimeout(cargar,600);setTimeout
 let vozOk=true;
 const tiempo=p=>Math.max(2000,p.t.length*60);
 const sinVoz=()=>{if(!vozOk)return;vozOk=false;const e=$('provis');if(e){e.hidden=false;e.style.display='';e.textContent='Este navegador no reproduce la voz, así que el texto avanza solo. Con “Sin audio” avanzás a tu ritmo.'}};
-const decirTTS=p=>new Promise(res=>{
+// si se pausa mientras habla la voz del celular, al continuar repite esa parte
+const decirTTS=async p=>{const id=run;for(;;){await sigue();if(id!==run)return;const n=nPausas;await hablarTTS(p);if(n===nPausas||id!==run)return}};
+const hablarTTS=p=>new Promise(res=>{
   const silencio=false;
   if(!synth||silencio||!vozOk){setTimeout(res,silencio?Math.max(2500,p.t.length*55):tiempo(p));return}
   let empezo=false,listo=false,t1=0,t2=0;
@@ -872,9 +878,9 @@ const decirTTS=p=>new Promise(res=>{
   // sin alterar el tono: cambiar el pitch es lo que más "robotiza" una voz
   u.rate=(p.lado==='guia'&&!p.otra?0.95:0.92)*(st.vel||1);u.pitch=1;
   u.onstart=()=>{empezo=true};
-  u.onend=()=>setTimeout(fin,350);u.onerror=()=>{if(!empezo)sinVoz();fin()};
+  u.onend=()=>setTimeout(fin,350);u.onerror=()=>{if(!empezo&&!pausado)sinVoz();fin()};
   // si a los 3 segundos no empezó a hablar, se sigue sin voz
-  t1=setTimeout(()=>{if(!empezo&&!synth.speaking){sinVoz();try{synth.cancel()}catch(e){}setTimeout(fin,Math.max(500,tiempo(p)-3000))}},3000);
+  t1=setTimeout(()=>{if(pausado){fin();return}if(!empezo&&!synth.speaking){sinVoz();try{synth.cancel()}catch(e){}setTimeout(fin,Math.max(500,tiempo(p)-3000))}},3000);
   // por si el navegador nunca avisa que terminó
   t2=setTimeout(fin,p.t.length*110+8000);
   try{synth.resume();synth.speak(u)}catch(e){sinVoz();setTimeout(fin,tiempo(p))}
@@ -900,12 +906,14 @@ const tocarUno=(url,id)=>new Promise((res,rej)=>{
   const falla=()=>{clearInterval(vig);if(id!==run){cerrar(res);return}if(intento<2)setTimeout(probar,500);else cerrar(rej)};
   const probar=async()=>{intento++;const v=++vuelta;
     const src=intento>1?url:await Promise.race([pre(url),new Promise(z=>setTimeout(()=>z(url),2500))]);
+    await sigue();
     if(id!==run){cerrar(res);return}
     const a=AUD;a.muted=false;a.src=src;audioActual=a;a.playbackRate=st.vel||1;
-    const mal=()=>{if(v===vuelta){vuelta++;falla()}};
+    const mal=()=>{if(v===vuelta){vuelta++;if(pausado)intento--;falla()}};
     a.onended=()=>{if(v===vuelta)cerrar(res)};a.onerror=mal;a.play().catch(mal);
     let ult=-1,quieto=0;
     vig=setInterval(()=>{if(id!==run){cerrar(res);return}
+      if(pausado)return;
       if(a.currentTime!==ult){ult=a.currentTime;quieto=0;return}
       // el celular lo pausó (una llamada, un aviso): sigue desde donde quedó cuando se vuelve a la pantalla
       if(a.paused&&!a.ended&&ult>0){if(document.visibilityState==='visible')a.play().catch(()=>{});return}
@@ -967,9 +975,14 @@ $('mioGrabar').onclick=async()=>{if(grabando)return;const a=$('autor').value;gra
   grabando=false;if(!running)soltarPantalla();await estadoMios();if(mal){$('mioEst').textContent=mal;$('mioGrabar').disabled=false}};
 
 let run=0,cola=[],pos=0;
-function detener(){$('quienBio').hidden=true;run++;running=false;soltarPantalla();if(synth)try{synth.cancel()}catch(e){};if(audioActual){try{audioActual.pause()}catch(e){}audioActual=null};rezo.classList.remove('tuyo');mark(-1);$('go').textContent='Recemos juntos';st.mist=+$('desde').value;info()}
+function detener(){$('quienBio').hidden=true;run++;running=false;soltarPausa();soltarPantalla();if(synth)try{synth.cancel()}catch(e){};if(audioActual){try{audioActual.pause()}catch(e){}audioActual=null};rezo.classList.remove('tuyo');mark(-1);$('go').textContent='Recemos juntos';st.mist=+$('desde').value;info()}
+function pausar(){pausado=true;nPausas++;soltarPantalla();if(audioActual)try{audioActual.pause()}catch(e){}if(synth)try{synth.cancel()}catch(e){}$('go').textContent='Continuar';$('quien').textContent+=' · en pausa'}
+function continuar(){pedirPantalla();$('go').textContent='Pausar';$('quien').textContent=$('quien').textContent.replace(' · en pausa','');const a=audioActual;soltarPausa();
+  // retrocede medio segundo, para no arrancar a mitad de una palabra
+  if(a&&a.paused&&!a.ended&&a.currentTime>0){try{a.currentTime=Math.max(0,a.currentTime-.5)}catch(e){}a.play().catch(()=>{})}}
 function avanzar(){if(pos>=cola.length){fin();return}mostrar(cola[pos++]);$('go').textContent=pos>=cola.length?'Terminar':'Siguiente'}
-$('go').onclick=async()=>{habilitarAudio();pedirPantalla();
+$('go').onclick=async()=>{if(running&&st.modo!=='sil'){pausado?continuar():pausar();return}
+  habilitarAudio();pedirPantalla();
   if(st.modo==='sil'){
     if(!running){running=true;cola=saltar(pasos());pos=0;mark(-1)}
     avanzar();return;
@@ -979,8 +992,8 @@ $('go').onclick=async()=>{habilitarAudio();pedirPantalla();
   if(synth)try{if(synth.speaking||synth.pending)synth.cancel()}catch(e){}
   try{
    cargar();
-   const P=saltar(pasos());mark(-1);$('go').textContent='Rezando…';
-   for(let j=0;j<P.length;j++){const p=P[j];if(id!==run)return;mostrar(p);adelantar(P,j+1);await decir(p)}
+   const P=saltar(pasos());mark(-1);$('go').textContent='Pausar';
+   for(let j=0;j<P.length;j++){const p=P[j];await sigue();if(id!==run)return;mostrar(p);adelantar(P,j+1);await decir(p)}
    if(id===run)fin();
   }catch(e){running=false;$('quien').textContent='No pudo empezar';$('txt').textContent='Algo falló en este navegador. Probá el modo “Sin audio”.';$('go').textContent='Recemos juntos';console.error(e)}
 };

@@ -430,6 +430,45 @@ class _InicioState extends State<Inicio> {
   // estado del rezo
   int misterio = 1;
   bool rezando = false;
+
+  // pausa: el rezo queda congelado donde está y al continuar sigue desde ahí
+  bool pausado = false;
+  int nPausas = 0;
+  Completer<void>? _espera;
+  Future<void> _sigue() async {
+    if (pausado) await (_espera ??= Completer<void>()).future;
+  }
+
+  void _soltarPausa() {
+    pausado = false;
+    _espera?.complete();
+    _espera = null;
+  }
+
+  Future<void> _pausar() async {
+    setState(() {
+      pausado = true;
+      nPausas++;
+    });
+    _pantalla(false);
+    try {
+      if (_reproductor?.state == PlayerState.playing) {
+        await _reproductor?.pause();
+      }
+      await tts.stop();
+    } catch (_) {}
+  }
+
+  Future<void> _continuar() async {
+    _pantalla(true);
+    setState(_soltarPausa);
+    try {
+      if (_reproductor?.state == PlayerState.paused) {
+        await _reproductor?.resume();
+      }
+    } catch (_) {}
+  }
+
   int corrida = 0;
   List<Paso> cola = [];
   int pos = 0;
@@ -981,6 +1020,7 @@ class _InicioState extends State<Inicio> {
     });
     final p = _saltar(_pasos());
     for (final paso in p) {
+      await _sigue();
       if (id != corrida) return;
       _mostrar(paso);
       const silencio = false;
@@ -992,7 +1032,14 @@ class _InicioState extends State<Inicio> {
           await _tocar(_genDe(paso), _claves(paso)!, id)) {
         await Future.delayed(const Duration(milliseconds: 300));
       } else {
-        await _hablar(paso.texto, paso.lado, otraVoz: paso.otraVoz);
+        // si se pausa mientras habla la voz del teléfono, repite esa oración
+        int n;
+        do {
+          await _sigue();
+          if (id != corrida) return;
+          n = nPausas;
+          await _hablar(paso.texto, paso.lado, otraVoz: paso.otraVoz);
+        } while (n != nPausas && id == corrida);
         await Future.delayed(const Duration(milliseconds: 300));
       }
     }
@@ -1008,6 +1055,7 @@ class _InicioState extends State<Inicio> {
   }
 
   void _fin() {
+    _soltarPausa();
     _pantalla(false);
     setState(() {
       rezando = false;
@@ -1037,6 +1085,9 @@ class _InicioState extends State<Inicio> {
 
   // toca un audio y espera a que termine; si se traba, corta la espera
   Future<bool> _tocarUno(String ruta) async {
+    final id = corrida;
+    await _sigue();
+    if (id != corrida) return true;
     final fin = Completer<void>();
     final sub = reproductor.onPlayerComplete.listen((_) {
       if (!fin.isCompleted) fin.complete();
@@ -1048,7 +1099,17 @@ class _InicioState extends State<Inicio> {
       await reproductor.setPlaybackRate(factorVel);
       final dur = await reproductor.getDuration();
       final ms = ((dur?.inMilliseconds ?? 40000) / factorVel).round() + 5000;
-      await fin.future.timeout(Duration(milliseconds: ms));
+      // si se pausó mientras cargaba
+      if (pausado && id == corrida) await reproductor.pause();
+      // el tiempo en pausa no cuenta para el límite de espera
+      const tramo = Duration(milliseconds: 250);
+      var resto = ms;
+      while (!fin.isCompleted) {
+        await Future.any([fin.future, Future.delayed(tramo)]);
+        if (id != corrida) return true;
+        if (!pausado) resto -= tramo.inMilliseconds;
+        if (resto <= 0) throw TimeoutException('audio');
+      }
       return true;
     } catch (_) {
       return false;
@@ -1075,6 +1136,7 @@ class _InicioState extends State<Inicio> {
 
   Future<void> _detener() async {
     corrida++;
+    _soltarPausa();
     _pantalla(false);
     try {
       await tts.stop();
@@ -1519,7 +1581,8 @@ class _InicioState extends State<Inicio> {
                 child: const Icon(Icons.person, size: 18, color: Colors.white)),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(p?.quien ?? 'Listo para comenzar',
+              child: Text(
+                  '${p?.quien ?? 'Listo para comenzar'}${pausado ? ' · en pausa' : ''}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -1563,7 +1626,9 @@ class _InicioState extends State<Inicio> {
           ? 'Recemos juntos'
           : (pos >= cola.length ? 'Terminar' : 'Siguiente');
     } else {
-      etiqueta = rezando ? 'Rezando…' : 'Recemos juntos';
+      etiqueta = !rezando
+          ? 'Recemos juntos'
+          : (pausado ? 'Continuar' : 'Pausar');
     }
     return Row(children: [
       Expanded(
@@ -1575,7 +1640,9 @@ class _InicioState extends State<Inicio> {
                   borderRadius: BorderRadius.circular(4)),
               textStyle:
                   const TextStyle(fontWeight: FontWeight.w500, fontSize: 15)),
-          onPressed: (rezando && modo != Modo.silencio) ? null : _empezar,
+          onPressed: (rezando && modo != Modo.silencio)
+              ? (pausado ? _continuar : _pausar)
+              : _empezar,
           child: Text(etiqueta),
         ),
       ),
