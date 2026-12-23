@@ -784,11 +784,8 @@ class _InicioState extends State<Inicio> {
     }
     if (inicioYSalve) {
       par(x.cruz, 0, -1, true);
+      // de acá se pasa directo al anuncio del misterio
       par(x.pesame, 0, -1, true);
-      par(x.pn, 0, 0, true);
-      for (var i = 0; i < 3; i++) {
-        par(x.ave, 0, i + 1, true);
-      }
     }
     for (var m = desde; m <= 5; m++) {
       final iniciaGuia = m % 2 == 1; // se alternan en cada misterio
@@ -1894,7 +1891,7 @@ class _AjustesState extends State<Ajustes> {
               activeThumbColor: mc,
               title: const Text('Oraciones de inicio'),
               subtitle: const Text(
-                  'Señal de la cruz, Pésame, Padrenuestro y tres Avemarías al comenzar'),
+                  'Señal de la cruz y Pésame al comenzar'),
               value: e.inicioYSalve,
               onChanged: (v) => _cambiar(() => e.inicioYSalve = v),
             ),
