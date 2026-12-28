@@ -336,7 +336,7 @@ html.noche #screen[data-m] .turno{background:color-mix(in srgb,var(--mx,#1967d2)
 html.noche #screen[data-m] .turno b,html.noche #screen[data-m] .turno strong{color:#fff!important}
 .screen .appbar svg#logoHdr{width:42px!important;height:42px!important}
 
-/* ficha de la pintura, aviso de fiesta y registro */
+/* ficha de la pintura y aviso de fiesta */
 #lamina{cursor:pointer}
 #lamina:focus-visible{outline:3px solid var(--mx,#1967d2);outline-offset:3px}
 .fiesta{margin:8px 16px 0;padding:8px 12px;border-radius:8px;background:#fef7e0;color:#7a4f01;font:500 14px/1.35 Roboto,Arial,sans-serif;text-align:center}
@@ -370,12 +370,6 @@ html.noche .masorigen{color:#8ab4f8}
 .panel details.grupo>summary::after{content:"▾";font-size:14px;opacity:.6}
 .panel details.grupo[open]>summary{margin-bottom:10px}
 .panel details.grupo[open]>summary::after{content:"▴"}
-.reg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}
-.reg span{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font:500 11px Roboto,Arial,sans-serif;color:var(--gc-tinta,#3c3c3c);background:light-dark(#f1ece4,#2a2622)}
-.reg span.si{background:#b5893c;color:#fff}
-.reg span.hoy{outline:2px solid #b5893c}
-.reg span.vacio{background:none}
-.reg b{font:500 10px Roboto,Arial,sans-serif;text-align:center;opacity:.6}
 </style>
 <meta name="twitter:card" content="summary_large_image"><link rel="manifest" href="manifest.webmanifest?v=6"><link rel="apple-touch-icon" href="mr-maria-180.png"><link rel="icon" type="image/png" href="mr-maria-192.png"><meta name="theme-color" content="#1967d2"><meta name="apple-mobile-web-app-title" content="Mi Rosario"></head>
 <body>
@@ -453,12 +447,6 @@ html.noche .masorigen{color:#8ab4f8}
       <label class="vlab" for="intencion" style="display:block"><b>Intención personal</b></label>
       <textarea id="intencion" rows="2" maxlength="160" placeholder="Por ejemplo: por la salud de mi mamá"></textarea>
       <p class="mini">La guía la dice al empezar el Rosario.</p>
-    </div>
-
-    <div class="grupo" id="gRegistro">
-      <h3>Mis días de rezo</h3>
-      <p class="mini" id="regTxt"></p>
-      <div class="reg" id="regMes" aria-label="Días de este mes en que rezaste el Rosario"></div>
     </div>
 
     <details class="grupo ajustes" id="ajustes">
@@ -762,13 +750,6 @@ const FIESTAS=[[1, 1, "Santa María, Madre de Dios"], [2, 2, "la Presentación d
 const TIPO=p=>p[6]===3?'Imagen generada con IA':p[6]===2?'Pintura colonial novohispana':p[6]?'Pintura colonial andina':'Pintura';
 function abrirFicha(){const k=st.serie+'-'+st.mist,p=PINT[k],d=$('dFicha');if(!p||!d)return;$('fTipo').textContent=TIPO(p);$('fObra').textContent=p[0];$('fAut').textContent=[p[1],p[2]].filter(Boolean).join(' · ');$('fMus').textContent=p[3]||'';$('fNota').textContent=NOTA[k]||'';$('fCred').textContent=p[5]||'';$('fLink').href=p[4]||'#';$('fLink').hidden=!p[4];d.dataset.serie=st.serie;d.style.setProperty('--mx',getComputedStyle($('screen')).getPropertyValue('--mx')||'#1967d2');if(d.showModal)d.showModal();else d.setAttribute('open','')}
 (function(){const l=$('lamina'),d=$('dFicha');if(!l||!d)return;l.addEventListener('click',abrirFicha);l.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrirFicha()}});$('fCerrar').onclick=()=>d.close?d.close():d.removeAttribute('open');d.addEventListener('click',e=>{if(e.target===d&&d.close)d.close()})})();
-// registro de rosarios rezados: queda solo en este dispositivo
-const fechaL=s=>{const [a,m,d]=s.split('-').map(Number);return new Date(a,m-1,d).toLocaleDateString('es-AR',{day:'numeric',month:'long'})};
-const hoyISO=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
-function leerReg(){try{return JSON.parse(localStorage.getItem('rc-reg'))||{t:0,m:{},u:''}}catch(e){return{t:0,m:{},u:''}}}
-function verReg(){const e=$('regTxt');if(!e)return;const r=leerReg(),mes=hoyISO().slice(0,7),n=r.m[mes]||0;e.textContent=r.t?`Rezaste ${r.t} ${r.t===1?'rosario':'rosarios'} con la app, ${n} este mes. El último, el ${fechaL(r.u)}.`:'Cuando termines un rosario, va a quedar anotado acá. El registro queda solo en este dispositivo.';const b=$('regBorrar');if(b)b.hidden=!r.t}
-function registrar(){const r=leerReg(),h=hoyISO(),mes=h.slice(0,7);r.t++;r.m[mes]=(r.m[mes]||0)+1;r.u=h;try{localStorage.setItem('rc-reg',JSON.stringify(r))}catch(e){}verReg()}
-(function(){const b=$('regBorrar');if(!b)return;let arm=0;b.onclick=()=>{if(!arm){arm=1;b.textContent='Tocá de nuevo para borrar';setTimeout(()=>{arm=0;b.textContent='Borrar registro'},4000);return}try{localStorage.removeItem('rc-reg')}catch(e){}arm=0;b.textContent='Borrar registro';verReg()};verReg()})();
 // santoral: el santo de hoy y el de mañana
 (function(){const t=new Date(),m=new Date(t.getFullYear(),t.getMonth(),t.getDate()+1),k=x=>String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'),f=x=>x.toLocaleDateString('es-AR',{day:'numeric',month:'long'});const a=$('santoHoy'),b=$('santoMan');if(a)a.innerHTML='<b>Hoy, '+f(t)+':</b> '+(SANTORAL[k(t)]||'');if(b)b.textContent='Mañana, '+f(m)+': '+(SANTORAL[k(m)]||'')+'.'})();
 // fiestas marianas: aviso el día de la fiesta y la próxima en Ajustes
@@ -860,7 +841,7 @@ let wl=null;
 const pedirPantalla=async()=>{try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}};
 const soltarPantalla=()=>{try{if(wl)wl.release()}catch(e){}wl=null};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&typeof running!=='undefined'&&running&&!pausado)pedirPantalla()});
-function fin(){soltarPausa();$('quienBio').hidden=true;soltarPantalla();running=false;rezo.classList.remove('tuyo');markD(6);mark(12);$('quien').textContent='Fin del rosario';$('txt').textContent='Rezaste los cinco misterios '+SETS[st.serie].n.toLowerCase()+'.';$('go').textContent='Recemos juntos';anotarDia()}
+function fin(){soltarPausa();$('quienBio').hidden=true;soltarPantalla();running=false;rezo.classList.remove('tuyo');markD(6);mark(12);$('quien').textContent='Fin del rosario';$('txt').textContent='Rezaste los cinco misterios '+SETS[st.serie].n.toLowerCase()+'.';$('go').textContent='Recemos juntos'}
 
 // voces del dispositivo (provisorias): se prefieren las naturales/neuronales en castellano rioplatense
 let voces=[];const synth=window.speechSynthesis;const elegida={h:'',m:''};
@@ -1089,19 +1070,6 @@ const JAC=['Oh Jesús mío, perdona nuestros pecados, líbranos del fuego del in
 })();
 // créditos de las lecturas según la traducción vigente
 if(CON_STRAU&&$('lectCred'))$('lectCred').textContent='Las lecturas bíblicas de los veinte misterios son de la Biblia Platense de Juan Straubinger (1948), de dominio público desde 2027.';
-// registro de los días en que se rezó el Rosario completo (queda solo en este dispositivo)
-const diaISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const diasRezados=()=>{try{return JSON.parse(localStorage.getItem('mr-dias')||'[]')}catch(e){return[]}};
-function anotarDia(){const D=diasRezados(),h=diaISO();if(!D.includes(h)){D.push(h);try{localStorage.setItem('mr-dias',JSON.stringify(D.slice(-800)))}catch(e){}}verRegistro()}
-function verRegistro(){const box=$('regMes');if(!box)return;const D=new Set(diasRezados()),d=new Date(),y=d.getFullYear(),mo=d.getMonth();
- const n=new Date(y,mo+1,0).getDate(),off=(new Date(y,mo,1).getDay()+6)%7;let h='';['L','M','M','J','V','S','D'].forEach(x=>h+='<b>'+x+'</b>');
- for(let i=0;i<off;i++)h+='<span class="vacio"></span>';let c=0;
- for(let i=1;i<=n;i++){const k=y+'-'+String(mo+1).padStart(2,'0')+'-'+String(i).padStart(2,'0'),si=D.has(k);if(si)c++;h+='<span class="'+(si?'si ':'')+(i===d.getDate()?'hoy':'')+'">'+i+'</span>'}
- box.innerHTML=h;let r=0;const t=new Date(y,mo,d.getDate());if(!D.has(diaISO()))t.setDate(t.getDate()-1);
- for(;;){const k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');if(!D.has(k))break;r++;t.setDate(t.getDate()-1)}
- const mes=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][mo];
- $('regTxt').textContent=c?('En '+mes+' rezaste el Rosario '+(c===1?'un día':c+' días')+(r>1?'; llevás '+r+' días seguidos.':'.')):'Cuando termines un Rosario, el día queda marcado acá.'}
-verRegistro();
 // resumen de los ajustes, para verlos sin abrir el panel
 function resumenAjustes(){const e=$('ajResumen');if(!e)return;const on=id=>$(id)&&$(id).getAttribute('aria-pressed')==='true';const a=$('autor');
  const L=[on('mSil')?'Sin audio':(on('vh')?'Guía hombre':'Guía mujer'),on('rSin')?'sin reflexiones':'reflexiones '+(a&&a.selectedOptions[0]?(PROPIOS[a.value]?'inspiradas '+PROPIOS[a.value].en:'de '+a.selectedOptions[0].text):''),on('aSi')?'comienzo tradicional':'comienzo breve'];

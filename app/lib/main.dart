@@ -407,7 +407,7 @@ List<String> clavesDeAudio(Paso p) {
   return [c];
 }
 
-// ---------------------------------------------------------------- días de rezo
+// ---------------------------------------------------------------- meses
 const mesesTexto = [
   'enero',
   'febrero',
@@ -422,42 +422,6 @@ const mesesTexto = [
   'noviembre',
   'diciembre'
 ];
-
-/// Fecha en formato yyyy-MM-dd.
-String diaIso(DateTime t) =>
-    '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
-
-/// Suma el día a la lista, sin repetir y guardando solo los últimos 800.
-List<String> anotarDiaEn(List<String> dias, String dia) {
-  final l = [...dias];
-  if (!l.contains(dia)) l.add(dia);
-  return l.length > 800 ? l.sublist(l.length - 800) : l;
-}
-
-/// Días seguidos rezados, contando desde hoy (o desde ayer si hoy todavía no).
-int rachaDias(Set<String> dias, DateTime hoy) {
-  var t = DateTime(hoy.year, hoy.month, hoy.day);
-  if (!dias.contains(diaIso(t))) t = DateTime(t.year, t.month, t.day - 1);
-  var r = 0;
-  while (dias.contains(diaIso(t))) {
-    r++;
-    t = DateTime(t.year, t.month, t.day - 1);
-  }
-  return r;
-}
-
-/// Cuántos días del mes de [hoy] se rezó.
-int diasDelMes(Set<String> dias, DateTime hoy) {
-  final pre = diaIso(hoy).substring(0, 8);
-  return dias.where((d) => d.startsWith(pre)).length;
-}
-
-String textoDiasRezo(Set<String> dias, DateTime hoy) {
-  final n = diasDelMes(dias, hoy);
-  if (n == 0) return 'Cuando termines un Rosario, el día queda marcado acá.';
-  final r = rachaDias(dias, hoy);
-  return 'En ${mesesTexto[hoy.month - 1]} rezaste el Rosario ${n == 1 ? 'un día' : '$n días'}${r > 1 ? '; llevás $r días seguidos.' : '.'}';
-}
 
 enum Modo { escuchar, rezar, silencio }
 
@@ -532,8 +496,6 @@ class _InicioState extends State<Inicio> {
   int regTotal = 0;
   Map<String, int> regMeses = {};
   String regUltimo = '';
-  // días en que se terminó un Rosario (yyyy-MM-dd)
-  List<String> diasRezados = [];
   // false: la pantalla queda encendida mientras se reza
   bool pantallaApagable = false;
 
@@ -631,7 +593,6 @@ class _InicioState extends State<Inicio> {
       avisosFiestas = p.getBool('avisosFiestas') ?? false;
       regTotal = p.getInt('regTotal') ?? 0;
       regUltimo = p.getString('regUltimo') ?? '';
-      diasRezados = p.getStringList('diasRezados') ?? [];
       pantallaApagable = p.getBool('pantallaApagable') ?? false;
       try {
         regMeses = Map<String, int>.from(
@@ -928,16 +889,6 @@ class _InicioState extends State<Inicio> {
 
   static String fechaLarga(int mes, int dia) =>
       '$dia de ${mesesTexto[mes - 1]}';
-
-  /// Marca hoy como día rezado (queda solo en este celular).
-  Future<void> _anotarDia() async {
-    final l = anotarDiaEn(diasRezados, diaIso(DateTime.now()));
-    if (mounted) setState(() => diasRezados = l);
-    try {
-      final p = await SharedPreferences.getInstance();
-      await p.setStringList('diasRezados', l);
-    } catch (_) {}
-  }
 
   String textoRegistro() {
     if (regTotal == 0) {
@@ -1328,7 +1279,6 @@ class _InicioState extends State<Inicio> {
   void _fin() {
     _soltarPausa();
     _pantalla(false);
-    _anotarDia();
     setState(() {
       rezando = false;
       actual = Paso(
@@ -1838,122 +1788,8 @@ class _InicioState extends State<Inicio> {
     ]);
   }
 
-  static const cDorado = Color(0xFFB5893C);
-
-  /// Tarjeta «Mis días de rezo»: el mes en curso con los días rezados.
-  /// Ocupa el lugar del texto mientras no se reza.
-  Widget _diasRezo({String? fin}) {
-    final hoy = DateTime.now();
-    final dias = diasRezados.toSet();
-    final off = (DateTime(hoy.year, hoy.month, 1).weekday + 6) % 7;
-    final n = DateTime(hoy.year, hoy.month + 1, 0).day;
-    final filas = 1 + ((off + n) / 7).ceil();
-    final linea = textoDiasRezo(dias, hoy);
-    return Semantics(
-      container: true,
-      label: 'Mis días de rezo. $linea',
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-        decoration: BoxDecoration(
-          color: cTarjeta,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: cFondo2),
-        ),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(fin == null ? 'Mis días de rezo' : 'Fin del rosario',
-                        style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: cTinta)),
-                    const SizedBox(height: 4),
-                    if (fin != null)
-                      Text(fin,
-                          style: TextStyle(
-                              fontSize: 14 * escala,
-                              height: 1.4,
-                              color: cTinta)),
-                    Text(linea,
-                        style: TextStyle(
-                            fontSize: 13 * escala,
-                            height: 1.4,
-                            color: cSuave)),
-                  ]),
-            ),
-          ),
-          const SizedBox(width: 10),
-          ExcludeSemantics(
-            child: LayoutBuilder(builder: (ctx, cons) {
-              const sep = 2.0;
-              final lado =
-                  (cons.maxHeight / filas - sep).clamp(3.0, 22.0).toDouble();
-              final conNumero = lado >= 12;
-              final vacio =
-                  modoNoche ? const Color(0xFF2A2622) : const Color(0xFFF1ECE4);
-              Widget celda(Widget? hijo, {Color? color, bool marco = false}) =>
-                  Container(
-                    width: lado,
-                    height: lado,
-                    margin: const EdgeInsets.all(sep / 2),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: color,
-                      border: marco
-                          ? Border.all(color: cDorado, width: 1.5)
-                          : null,
-                    ),
-                    child: hijo,
-                  );
-              final celdas = <Widget>[
-                for (final c in const ['L', 'M', 'M', 'J', 'V', 'S', 'D'])
-                  celda(conNumero
-                      ? Text(c,
-                          style: TextStyle(
-                              fontSize: lado * 0.5,
-                              height: 1,
-                              fontWeight: FontWeight.w500,
-                              color: cSuave))
-                      : null),
-                for (var i = 0; i < off; i++) celda(null),
-                for (var i = 1; i <= n; i++)
-                  Builder(builder: (_) {
-                    final si = dias.contains(
-                        diaIso(DateTime(hoy.year, hoy.month, i)));
-                    return celda(
-                        conNumero
-                            ? Text('$i',
-                                style: TextStyle(
-                                    fontSize: lado * 0.5,
-                                    height: 1,
-                                    fontWeight: FontWeight.w500,
-                                    color: si ? Colors.white : cTinta))
-                            : null,
-                        color: si ? cDorado : vacio,
-                        marco: i == hoy.day);
-                  }),
-              ];
-              return SizedBox(
-                width: 7 * (lado + sep) + 0.5,
-                child: Wrap(children: celdas),
-              );
-            }),
-          ),
-        ]),
-      ),
-    );
-  }
-
   Widget _recuadro() {
     final p = actual;
-    final fin = !rezando && p?.quien == 'Fin del rosario';
-    if (!rezando && (p == null || fin)) {
-      return _diasRezo(fin: fin ? p!.texto : null);
-    }
     final tuyo =
         p != null && p.lado == Lado.grupo && modo != Modo.escuchar && rezando;
     return GestureDetector(

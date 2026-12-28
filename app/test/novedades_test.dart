@@ -48,28 +48,7 @@ void main() {
     expect(claves, containsAll(['t-81fcd41b-3', 't-bac23939-2']));
   });
 
-  test('días de rezo: sin repetir, racha y texto', () {
-    var l = anotarDiaEn([], '2027-03-01');
-    l = anotarDiaEn(l, '2027-03-01');
-    expect(l, ['2027-03-01']);
-    l = anotarDiaEn(l, '2027-03-02');
-    l = anotarDiaEn(l, '2027-03-03');
-    final dias = l.toSet();
-    expect(rachaDias(dias, DateTime(2027, 3, 3)), 3);
-    // hoy todavía no: cuenta desde ayer
-    expect(rachaDias(dias, DateTime(2027, 3, 4)), 3);
-    expect(rachaDias(dias, DateTime(2027, 3, 5)), 0);
-    expect(textoDiasRezo(dias, DateTime(2027, 3, 3)),
-        'En marzo rezaste el Rosario 3 días; llevás 3 días seguidos.');
-    expect(textoDiasRezo({'2027-03-01'}, DateTime(2027, 3, 9)),
-        'En marzo rezaste el Rosario un día.');
-    expect(textoDiasRezo(dias, DateTime(2027, 4, 1)),
-        'Cuando termines un Rosario, el día queda marcado acá.');
-    final muchos = [for (var i = 0; i < 805; i++) 'd$i'];
-    expect(anotarDiaEn(muchos, 'x').length, 800);
-  });
-
-  testWidgets('el fruto se anuncia después del misterio y el día queda marcado',
+  testWidgets('el fruto se anuncia después del misterio',
       (tester) async {
     SharedPreferences.setMockInitialValues(
         {'modo': 2, 'inicioYSalve': false, 'conReflexion': false});
@@ -82,8 +61,7 @@ void main() {
     await tester
         .runAsync(() => Future.delayed(const Duration(milliseconds: 300)));
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Mis días de rezo'), findsOneWidget);
-    expect(find.textContaining('Cuando termines un Rosario'), findsOneWidget);
+    expect(find.text('Listo para comenzar'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Recemos juntos'));
     await tester.pump();
     expect(find.text('Anuncio'), findsOneWidget);
@@ -99,10 +77,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Fin del rosario'), findsOneWidget);
-    expect(find.textContaining('rezaste el Rosario un día'), findsOneWidget);
-    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
-    final p = await SharedPreferences.getInstance();
-    expect(p.getStringList('diasRezados'), [diaIso(DateTime.now())]);
+    expect(find.text('Mis días de rezo'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
