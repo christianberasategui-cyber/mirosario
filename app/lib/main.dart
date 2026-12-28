@@ -330,9 +330,9 @@ class Datos {
 
   /// Solo los autores con reflexión en los veinte misterios.
   static const ordenAutores = [
-    'escriva',
     'jp2',
     'guardini',
+    'escriva',
     'agustin',
     'bernardo',
     'tomas',
@@ -413,7 +413,7 @@ class _InicioState extends State<Inicio> {
   bool rosaMistica = false;
   int letra = 0; // 0 normal, 1 grande, 2 muy grande
   double get escala => const [1.0, 1.2, 1.4][letra];
-  String autor = 'escriva';
+  String autor = 'jp2';
   String? vozGuia, vozGrupo;
   int velocidad = 1; // 0 lenta, 1 normal, 2 rápida
   double get factorVel => const [0.8, 1.0, 1.2][velocidad];
@@ -490,10 +490,10 @@ class _InicioState extends State<Inicio> {
     final p = await SharedPreferences.getInstance();
     setState(() {
       d = Datos(j);
-      // la clave es nueva para que san Josemaría Escrivá quede como autor inicial
-      autor = p.getString('autor3') ?? 'escriva';
+      // la clave es nueva para que san Juan Pablo II quede como autor inicial
+      autor = p.getString('autor4') ?? 'jp2';
       // si quedó guardado un autor que ya no se ofrece, vuelve al inicial
-      if (!Datos.ordenAutores.contains(autor)) autor = 'escriva';
+      if (!Datos.ordenAutores.contains(autor)) autor = 'jp2';
       guiaHombre = false; // siempre arranca con guía mujer (Julia)
       inicioYSalve = p.getBool('inicioYSalve') ?? true;
       conReflexion = p.getBool('conReflexion') ?? true;
@@ -530,7 +530,7 @@ class _InicioState extends State<Inicio> {
 
   Future<void> _guardar() async {
     final p = await SharedPreferences.getInstance();
-    await p.setString('autor3', autor);
+    await p.setString('autor4', autor);
     await p.setBool('guiaHombre', guiaHombre);
     await p.setBool('inicioYSalve', inicioYSalve);
     await p.setBool('conReflexion', conReflexion);
@@ -1824,7 +1824,7 @@ class _AjustesState extends State<Ajustes> {
                   for (final a in x.autores)
                     DropdownMenuItem(value: a, child: Text(x.aut[a]!))
                 ],
-                onChanged: (v) => _cambiarRezo(() => e.autor = v ?? 'escriva'),
+                onChanged: (v) => _cambiarRezo(() => e.autor = v ?? 'jp2'),
               ),
               Text(x.bio[e.autor] ?? '',
                   style: TextStyle(color: cSuave, fontSize: 13)),
