@@ -40,7 +40,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.widgetWithText(FilledButton, 'Recemos juntos'));
     await tester.pump();
-    for (var i = 0; i < 2; i++) {
+    // anuncio, fruto del misterio y lectura
+    for (var i = 0; i < 3; i++) {
       expect(find.textContaining('Papa entre 1978 y 2005'), findsNothing);
       await tester.tap(find.text('Siguiente'));
       await tester.pump();

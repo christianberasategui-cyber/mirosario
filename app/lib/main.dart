@@ -6,7 +6,9 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math' as math;
+import 'dart:ui' show IsolateNameServer;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
@@ -52,6 +54,16 @@ const cVerde = Color(0xFF2E6F65);
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const RosarioApp());
+}
+
+/// Nombre del puerto por el que los botones de la notificación del rezo llegan a la app.
+const puertoRezo = 'mi_rosario_rezo';
+
+/// Los botones de la notificación (Pausar, Seguir, Detener) corren en otro
+/// isolate: se pasa la orden a la app, que sigue abierta en el mismo proceso.
+@pragma('vm:entry-point')
+void accionRezoEnSegundoPlano(NotificationResponse r) {
+  IsolateNameServer.lookupPortByName(puertoRezo)?.send(r.actionId);
 }
 
 /// Jaculatorias tradicionales después de cada Gloria (Fátima y la invocación muy rezada en Argentina).
@@ -229,6 +241,8 @@ class Datos {
   final Map<String, dynamic> sets;
   final List<String> pn, ave, gl, cruz, pesame, salve, ord, dia;
   final Map<String, dynamic> lect, ref, pint;
+  /// Lecturas de la Biblia Platense de Straubinger: se usan desde 2027.
+  final Map<String, dynamic> lectS;
   final Map<String, String> nota;
   final Map<String, String> santoral;
   final List<List<dynamic>> fiestas;
@@ -249,6 +263,7 @@ class Datos {
         ord = List<String>.from(j['ORD']),
         dia = List<String>.from(j['DIA']),
         lect = Map<String, dynamic>.from(j['LECT']),
+        lectS = Map<String, dynamic>.from(j['LECT_S'] ?? const {}),
         ref = Map<String, dynamic>.from(j['REF']),
         pint = Map<String, dynamic>.from(j['PINT']),
         aut = Map<String, String>.from(j['AUT']),
@@ -306,9 +321,21 @@ class Datos {
       ((sets[s]['cit'] as List?) ?? const [])[n - 1]?.toString() ?? '';
   String titulo(String s, int n) => '${ord[n]} misterio ${singular(s)}';
 
-  List<String>? lectura(String s, int n) {
-    final l = lect['$s-$n'] ?? (s == 'goz' ? lect['$n'] : null);
+  /// Desde el 1 de enero de 2027 la traducción de Straubinger es de dominio
+  /// público en la Argentina (70 años después de su muerte, en 1956).
+  static bool conStraubinger([DateTime? hoy]) =>
+      !(hoy ?? DateTime.now()).isBefore(DateTime(2027, 1, 1));
+
+  List<String>? lectura(String s, int n, {DateTime? hoy}) {
+    final st = conStraubinger(hoy) ? lectS['$s-$n'] : null;
+    final l = st ?? lect['$s-$n'] ?? (s == 'goz' ? lect['$n'] : null);
     return l == null ? null : List<String>.from(l);
+  }
+
+  /// Fruto del misterio (la virtud que se pide al rezarlo), o null.
+  String? fruto(String s, int n) {
+    final f = sets[s]['fr'] as List?;
+    return f == null || f.length < n ? null : f[n - 1] as String;
   }
 
   /// Reflexión del misterio: solo la del autor elegido. Si ese autor no escribió sobre el misterio, no hay.
@@ -366,6 +393,72 @@ class Paso {
       {this.otraVoz = false, this.audio, this.reflexion = false, this.bio = ''});
 }
 
+/// Las dos partes del Avemaría tienen tres grabaciones por voz que se van turnando.
+const turnoAvemaria = {'t-81fcd41b', 't-bac23939'};
+
+/// Audios de un paso: los propios, o el de su texto (con el turno del Avemaría).
+List<String> clavesDeAudio(Paso p) {
+  if (p.audio != null) return p.audio!;
+  final c = 't-${fnv(p.texto.trim())}';
+  if (turnoAvemaria.contains(c)) {
+    final i = (math.max(p.cuenta, 0) + math.max(p.misterio, 0)) % 3;
+    return [i == 0 ? c : '$c-${i + 1}'];
+  }
+  return [c];
+}
+
+// ---------------------------------------------------------------- días de rezo
+const mesesTexto = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre'
+];
+
+/// Fecha en formato yyyy-MM-dd.
+String diaIso(DateTime t) =>
+    '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
+
+/// Suma el día a la lista, sin repetir y guardando solo los últimos 800.
+List<String> anotarDiaEn(List<String> dias, String dia) {
+  final l = [...dias];
+  if (!l.contains(dia)) l.add(dia);
+  return l.length > 800 ? l.sublist(l.length - 800) : l;
+}
+
+/// Días seguidos rezados, contando desde hoy (o desde ayer si hoy todavía no).
+int rachaDias(Set<String> dias, DateTime hoy) {
+  var t = DateTime(hoy.year, hoy.month, hoy.day);
+  if (!dias.contains(diaIso(t))) t = DateTime(t.year, t.month, t.day - 1);
+  var r = 0;
+  while (dias.contains(diaIso(t))) {
+    r++;
+    t = DateTime(t.year, t.month, t.day - 1);
+  }
+  return r;
+}
+
+/// Cuántos días del mes de [hoy] se rezó.
+int diasDelMes(Set<String> dias, DateTime hoy) {
+  final pre = diaIso(hoy).substring(0, 8);
+  return dias.where((d) => d.startsWith(pre)).length;
+}
+
+String textoDiasRezo(Set<String> dias, DateTime hoy) {
+  final n = diasDelMes(dias, hoy);
+  if (n == 0) return 'Cuando termines un Rosario, el día queda marcado acá.';
+  final r = rachaDias(dias, hoy);
+  return 'En ${mesesTexto[hoy.month - 1]} rezaste el Rosario ${n == 1 ? 'un día' : '$n días'}${r > 1 ? '; llevás $r días seguidos.' : '.'}';
+}
+
 enum Modo { escuchar, rezar, silencio }
 
 // ---------------------------------------------------------------- pantalla principal
@@ -380,7 +473,20 @@ class _InicioState extends State<Inicio> {
   final tts = FlutterTts();
   // se crea recién cuando hace falta tocar un audio grabado
   AudioPlayer? _reproductor;
-  AudioPlayer get reproductor => _reproductor ??= AudioPlayer();
+  AudioPlayer get reproductor => _reproductor ??= _nuevoReproductor();
+
+  // la voz sigue sonando con la pantalla apagada
+  static final _contextoAudio = AudioContext(
+      android: const AudioContextAndroid(
+          stayAwake: true,
+          contentType: AndroidContentType.speech,
+          usageType: AndroidUsageType.media,
+          audioFocus: AndroidAudioFocus.gain));
+  AudioPlayer _nuevoReproductor() {
+    final r = AudioPlayer();
+    r.setAudioContext(_contextoAudio).catchError((_) {});
+    return r;
+  }
   List<Map<String, String>> voces = [];
 
   // ajustes
@@ -426,6 +532,10 @@ class _InicioState extends State<Inicio> {
   int regTotal = 0;
   Map<String, int> regMeses = {};
   String regUltimo = '';
+  // días en que se terminó un Rosario (yyyy-MM-dd)
+  List<String> diasRezados = [];
+  // false: la pantalla queda encendida mientras se reza
+  bool pantallaApagable = false;
 
   // estado del rezo
   int misterio = 1;
@@ -451,6 +561,7 @@ class _InicioState extends State<Inicio> {
       nPausas++;
     });
     _pantalla(false);
+    _notiRezo();
     try {
       if (_reproductor?.state == PlayerState.playing) {
         await _reproductor?.pause();
@@ -462,6 +573,7 @@ class _InicioState extends State<Inicio> {
   Future<void> _continuar() async {
     _pantalla(true);
     setState(_soltarPausa);
+    _notiRezo();
     try {
       if (_reproductor?.state == PlayerState.paused) {
         await _reproductor?.resume();
@@ -482,6 +594,7 @@ class _InicioState extends State<Inicio> {
   void initState() {
     super.initState();
     serie = Datos.serieDelDia(DateTime.now().weekday);
+    _activo = this;
     _cargar();
   }
 
@@ -518,6 +631,8 @@ class _InicioState extends State<Inicio> {
       avisosFiestas = p.getBool('avisosFiestas') ?? false;
       regTotal = p.getInt('regTotal') ?? 0;
       regUltimo = p.getString('regUltimo') ?? '';
+      diasRezados = p.getStringList('diasRezados') ?? [];
+      pantallaApagable = p.getBool('pantallaApagable') ?? false;
       try {
         regMeses = Map<String, int>.from(
             jsonDecode(p.getString('regMeses') ?? '{}') as Map);
@@ -550,6 +665,7 @@ class _InicioState extends State<Inicio> {
     await p.setInt('recMin', horaRecordatorio.minute);
     await p.setInt('modo', modo.index);
     await p.setBool('avisosFiestas', avisosFiestas);
+    await p.setBool('pantallaApagable', pantallaApagable);
     if (vozGuia != null) await p.setString('vozGuia', vozGuia!);
     if (vozGrupo != null) await p.setString('vozGrupo', vozGrupo!);
   }
@@ -568,10 +684,160 @@ class _InicioState extends State<Inicio> {
     } catch (_) {
       tz.setLocalLocation(tz.getLocation('America/Argentina/Cordoba'));
     }
-    await notis.initialize(
-        settings: const InitializationSettings(
-            android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+    await _iniciarNotis();
     _notisListas = true;
+  }
+
+  // los mismos ajustes sirven para los avisos y para la notificación del rezo
+  static bool _notisIniciadas = false;
+  static Future<void> _iniciarNotis() async {
+    if (_notisIniciadas) return;
+    _escucharBotones();
+    await notis.initialize(
+      settings: const InitializationSettings(
+          android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+      onDidReceiveNotificationResponse: (r) => _accionRezo(r.actionId),
+      onDidReceiveBackgroundNotificationResponse: accionRezoEnSegundoPlano,
+    );
+    _notisIniciadas = true;
+  }
+
+  // ------------------------------------------------ notificación del rezo
+  static _InicioState? _activo;
+  static ReceivePort? _puerto;
+  static const _idRezo = 7;
+
+  static void _escucharBotones() {
+    if (_puerto != null) return;
+    try {
+      final rp = ReceivePort();
+      IsolateNameServer.removePortNameMapping(puertoRezo);
+      IsolateNameServer.registerPortWithName(rp.sendPort, puertoRezo);
+      rp.listen((m) => _accionRezo(m is String ? m : null));
+      _puerto = rp;
+    } catch (_) {}
+  }
+
+  static void _accionRezo(String? accion) {
+    final e = _activo;
+    if (e == null || !e.mounted || !e.rezando || e.modo == Modo.silencio) {
+      return;
+    }
+    switch (accion) {
+      case 'pausar':
+        if (!e.pausado) e._pausar();
+      case 'seguir':
+        if (e.pausado) e._continuar();
+      case 'detener':
+        e._detener();
+    }
+  }
+
+  bool _notiActiva = false, _servicio = false;
+  String _notiUltima = '';
+  Future<void> _colaNoti = Future.value();
+
+  String _etapaRezo() {
+    final m = actual?.misterio ?? misterio;
+    if (m >= 1 && m <= 5) return d!.titulo(serie, m);
+    return m == 0 ? 'Oraciones del comienzo' : 'Oraciones del final';
+  }
+
+  /// Muestra o actualiza la notificación con los botones del rezo (también en la pantalla bloqueada).
+  void _notiRezo() {
+    if (!rezando || modo == Modo.silencio || d == null) return;
+    final cuerpo = '${_etapaRezo()}${pausado ? ' · en pausa' : ''}';
+    final p = pausado;
+    _colaNoti = _colaNoti.then((_) => _mostrarNotiRezo(cuerpo, p)).catchError((_) {});
+  }
+
+  Future<void> _mostrarNotiRezo(String cuerpo, bool enPausa) async {
+    if (!rezando) return;
+    if (_notiActiva && cuerpo == _notiUltima) return;
+    final detalles = AndroidNotificationDetails('rezo', 'Rezo en curso',
+        channelDescription:
+            'Muestra el rezo en curso, con botones para pausar o detener',
+        importance: Importance.low,
+        priority: Priority.low,
+        playSound: false,
+        enableVibration: false,
+        ongoing: true,
+        autoCancel: false,
+        onlyAlertOnce: true,
+        showWhen: false,
+        visibility: NotificationVisibility.public,
+        category: AndroidNotificationCategory.transport,
+        actions: [
+          AndroidNotificationAction(
+              enPausa ? 'seguir' : 'pausar', enPausa ? 'Seguir' : 'Pausar',
+              cancelNotification: false),
+          const AndroidNotificationAction('detener', 'Detener',
+              cancelNotification: false),
+        ]);
+    try {
+      await _iniciarNotis();
+      final android = notis.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      var hecho = false;
+      // la primera vez arranca un servicio en primer plano, para que Android
+      // no congele la app mientras reza con la pantalla apagada
+      if (!_servicio && android != null) {
+        try {
+          await android.startForegroundService(
+              id: _idRezo,
+              title: 'Mi Rosario',
+              body: cuerpo,
+              notificationDetails: detalles,
+              startType: AndroidServiceStartType.startNotSticky,
+              foregroundServiceTypes: {
+                AndroidServiceForegroundType.foregroundServiceTypeMediaPlayback
+              });
+          _servicio = hecho = true;
+        } catch (_) {}
+      }
+      if (!hecho) {
+        await notis.show(
+            id: _idRezo,
+            title: 'Mi Rosario',
+            body: cuerpo,
+            notificationDetails: NotificationDetails(android: detalles));
+      }
+      _notiActiva = true;
+      _notiUltima = cuerpo;
+    } catch (_) {}
+    // si se detuvo mientras se mostraba
+    if (!rezando) await _sacarNotiRezo();
+  }
+
+  void _quitarNotiRezo() {
+    _colaNoti = _colaNoti.then((_) => _sacarNotiRezo()).catchError((_) {});
+  }
+
+  Future<void> _sacarNotiRezo() async {
+    if (!_notiActiva && !_servicio) return;
+    _notiActiva = false;
+    _notiUltima = '';
+    try {
+      if (_servicio) {
+        _servicio = false;
+        await notis
+            .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin>()
+            ?.stopForegroundService();
+      }
+      await notis.cancel(id: _idRezo);
+    } catch (_) {}
+  }
+
+  /// Pide permiso para mostrar notificaciones (Android 13 o más nuevo).
+  Future<void> pedirPermisoNotis() async {
+    try {
+      await _iniciarNotis();
+      await notis
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+    } catch (_) {}
   }
 
   /// Programa (o quita) el aviso diario. Devuelve false si el teléfono no dio permiso.
@@ -660,21 +926,18 @@ class _InicioState extends State<Inicio> {
     await p.remove('regUltimo');
   }
 
-  static const _meses = [
-    'enero',
-    'febrero',
-    'marzo',
-    'abril',
-    'mayo',
-    'junio',
-    'julio',
-    'agosto',
-    'septiembre',
-    'octubre',
-    'noviembre',
-    'diciembre'
-  ];
-  static String fechaLarga(int mes, int dia) => '$dia de ${_meses[mes - 1]}';
+  static String fechaLarga(int mes, int dia) =>
+      '$dia de ${mesesTexto[mes - 1]}';
+
+  /// Marca hoy como día rezado (queda solo en este celular).
+  Future<void> _anotarDia() async {
+    final l = anotarDiaEn(diasRezados, diaIso(DateTime.now()));
+    if (mounted) setState(() => diasRezados = l);
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setStringList('diasRezados', l);
+    } catch (_) {}
+  }
 
   String textoRegistro() {
     if (regTotal == 0) {
@@ -892,6 +1155,10 @@ class _InicioState extends State<Inicio> {
       final tit = x.titulo(serie, m);
       p.add(Paso('$tit: ${it[0].toLowerCase()}${it.substring(1)}.', 'Anuncio',
           Lado.guia, m, -1));
+      final fruto = x.fruto(serie, m);
+      if (fruto != null) {
+        p.add(Paso('Fruto del misterio: $fruto.', 'Fruto', Lado.guia, m, -1));
+      }
       final l = x.lectura(serie, m);
       if (l != null) p.add(Paso(l[1], l[0], Lado.guia, m, -1));
       final r = conReflexion ? x.reflexion(serie, m, autor) : null;
@@ -968,6 +1235,7 @@ class _InicioState extends State<Inicio> {
       }
       cuentaActual = p.cuenta;
     });
+    _notiRezo();
   }
 
   ({int m, int c})? saltoA;
@@ -993,8 +1261,11 @@ class _InicioState extends State<Inicio> {
   }
 
   // mantiene la pantalla encendida mientras se reza, para que no se corte
+  // salvo que en Ajustes se elija que se pueda apagar
   void _pantalla(bool encendida) {
-    (encendida ? WakelockPlus.enable() : WakelockPlus.disable())
+    ((encendida && !pantallaApagable)
+            ? WakelockPlus.enable()
+            : WakelockPlus.disable())
         .catchError((_) {});
   }
 
@@ -1057,6 +1328,7 @@ class _InicioState extends State<Inicio> {
   void _fin() {
     _soltarPausa();
     _pantalla(false);
+    _anotarDia();
     setState(() {
       rezando = false;
       actual = Paso(
@@ -1070,6 +1342,7 @@ class _InicioState extends State<Inicio> {
       }
       cuentaActual = -2;
     });
+    _quitarNotiRezo();
   }
 
   // reproduce los audios grabados con la voz contraria a la guía;
@@ -1081,17 +1354,7 @@ class _InicioState extends State<Inicio> {
   }
 
   // todo se escucha con Julia y Carlfm; la reflexión, siempre Julia
-  // el Santa María de Julia tiene tres grabaciones que se van turnando
-  static const _santaMariaJulia = ['t-81fcd41b', 't-81fcd41b-2', 't-81fcd41b-3'];
-  List<String>? _claves(Paso p) {
-    if (p.audio != null) return p.audio;
-    final c = 't-${fnv(p.texto.trim())}';
-    if (c == _santaMariaJulia[0] && _genDe(p) == 'm') {
-      final i = (p.cuenta < 0 ? 0 : p.cuenta + p.misterio) % 3;
-      return [_santaMariaJulia[i]];
-    }
-    return [c];
-  }
+  List<String>? _claves(Paso p) => clavesDeAudio(p);
 
   // toca un audio y espera a que termine; si se traba, corta la espera
   Future<bool> _tocarUno(String ruta) async {
@@ -1139,7 +1402,16 @@ class _InicioState extends State<Inicio> {
         await _reproductor?.dispose();
       } catch (_) {}
       _reproductor = null;
-      if (!await _tocarUno(ruta)) return id != corrida;
+      if (await _tocarUno(ruta)) continue;
+      if (id != corrida) return true;
+      // si falta otra toma del Avemaría, suena la primera
+      final base = c.replaceFirst(RegExp(r'-[23]$'), '');
+      if (base != c &&
+          turnoAvemaria.contains(base) &&
+          await _tocarUno('voz/$gen/$base.mp3')) {
+        continue;
+      }
+      return id != corrida;
     }
     return true;
   }
@@ -1159,10 +1431,13 @@ class _InicioState extends State<Inicio> {
       cuentaActual = -2;
       misterio = desde;
     });
+    _quitarNotiRezo();
   }
 
   @override
   void dispose() {
+    _quitarNotiRezo();
+    if (_activo == this) _activo = null;
     tts.stop();
     _reproductor?.dispose();
     super.dispose();
@@ -1563,8 +1838,122 @@ class _InicioState extends State<Inicio> {
     ]);
   }
 
+  static const cDorado = Color(0xFFB5893C);
+
+  /// Tarjeta «Mis días de rezo»: el mes en curso con los días rezados.
+  /// Ocupa el lugar del texto mientras no se reza.
+  Widget _diasRezo({String? fin}) {
+    final hoy = DateTime.now();
+    final dias = diasRezados.toSet();
+    final off = (DateTime(hoy.year, hoy.month, 1).weekday + 6) % 7;
+    final n = DateTime(hoy.year, hoy.month + 1, 0).day;
+    final filas = 1 + ((off + n) / 7).ceil();
+    final linea = textoDiasRezo(dias, hoy);
+    return Semantics(
+      container: true,
+      label: 'Mis días de rezo. $linea',
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+        decoration: BoxDecoration(
+          color: cTarjeta,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: cFondo2),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(fin == null ? 'Mis días de rezo' : 'Fin del rosario',
+                        style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: cTinta)),
+                    const SizedBox(height: 4),
+                    if (fin != null)
+                      Text(fin,
+                          style: TextStyle(
+                              fontSize: 14 * escala,
+                              height: 1.4,
+                              color: cTinta)),
+                    Text(linea,
+                        style: TextStyle(
+                            fontSize: 13 * escala,
+                            height: 1.4,
+                            color: cSuave)),
+                  ]),
+            ),
+          ),
+          const SizedBox(width: 10),
+          ExcludeSemantics(
+            child: LayoutBuilder(builder: (ctx, cons) {
+              const sep = 2.0;
+              final lado =
+                  (cons.maxHeight / filas - sep).clamp(3.0, 22.0).toDouble();
+              final conNumero = lado >= 12;
+              final vacio =
+                  modoNoche ? const Color(0xFF2A2622) : const Color(0xFFF1ECE4);
+              Widget celda(Widget? hijo, {Color? color, bool marco = false}) =>
+                  Container(
+                    width: lado,
+                    height: lado,
+                    margin: const EdgeInsets.all(sep / 2),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: color,
+                      border: marco
+                          ? Border.all(color: cDorado, width: 1.5)
+                          : null,
+                    ),
+                    child: hijo,
+                  );
+              final celdas = <Widget>[
+                for (final c in const ['L', 'M', 'M', 'J', 'V', 'S', 'D'])
+                  celda(conNumero
+                      ? Text(c,
+                          style: TextStyle(
+                              fontSize: lado * 0.5,
+                              height: 1,
+                              fontWeight: FontWeight.w500,
+                              color: cSuave))
+                      : null),
+                for (var i = 0; i < off; i++) celda(null),
+                for (var i = 1; i <= n; i++)
+                  Builder(builder: (_) {
+                    final si = dias.contains(
+                        diaIso(DateTime(hoy.year, hoy.month, i)));
+                    return celda(
+                        conNumero
+                            ? Text('$i',
+                                style: TextStyle(
+                                    fontSize: lado * 0.5,
+                                    height: 1,
+                                    fontWeight: FontWeight.w500,
+                                    color: si ? Colors.white : cTinta))
+                            : null,
+                        color: si ? cDorado : vacio,
+                        marco: i == hoy.day);
+                  }),
+              ];
+              return SizedBox(
+                width: 7 * (lado + sep) + 0.5,
+                child: Wrap(children: celdas),
+              );
+            }),
+          ),
+        ]),
+      ),
+    );
+  }
+
   Widget _recuadro() {
     final p = actual;
+    final fin = !rezando && p?.quien == 'Fin del rosario';
+    if (!rezando && (p == null || fin)) {
+      return _diasRezo(fin: fin ? p!.texto : null);
+    }
     final tuyo =
         p != null && p.lado == Lado.grupo && modo != Modo.escuchar && rezando;
     return GestureDetector(
@@ -1970,6 +2359,27 @@ class _AjustesState extends State<Ajustes> {
                   _cambiar(() => nocheVN.value = s.first),
             ),
             const SizedBox(height: 14),
+            Text('Pantalla mientras rezo',
+                style: TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.w500, color: cTinta)),
+            const SizedBox(height: 6),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('Encendida')),
+                ButtonSegment(value: true, label: Text('Se puede apagar')),
+              ],
+              selected: {e.pantallaApagable},
+              onSelectionChanged: (s) {
+                _cambiar(() => e.pantallaApagable = s.first);
+                if (s.first) e.pedirPermisoNotis();
+              },
+            ),
+            Text(
+                e.pantallaApagable
+                    ? 'Podés bloquear el celular: el rezo sigue sonando y en la pantalla bloqueada aparecen los botones para pausar o detener.'
+                    : 'La pantalla queda encendida mientras rezás con la app.',
+                style: TextStyle(color: cSuave, fontSize: 13)),
+            const SizedBox(height: 14),
             TextFormField(
               initialValue: e.intencion,
               maxLength: 160,
@@ -2178,7 +2588,7 @@ class Acerca extends StatelessWidget {
             'Contacto y sugerencias: christian.berasategui@gmail.com'),
         const SizedBox(height: 12),
         Text(
-            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias) y reflexiones escritas para Mi Rosario con ayuda de IA, inspiradas en san Juan Pablo II, Romano Guardini y san Josemaría Escrivá (no son citas). Lecturas bíblicas de los veinte misterios: traducción de Félix Torres Amat, 1825. Pinturas de dominio público (Wikimedia Commons) e imágenes propias generadas con IA en Canva; créditos abajo. El rosario usa voces neuronales libres de Piper: Carlfm (España, datos de dominio público) y Julia (publicada por PabloLXX en Hugging Face, licencia MIT).',
+            'Oraciones tradicionales. Reflexiones de autores de dominio público (traducciones propias) y reflexiones escritas para Mi Rosario con ayuda de IA, inspiradas en san Juan Pablo II, Romano Guardini y san Josemaría Escrivá (no son citas). ${Datos.conStraubinger() ? 'Las lecturas bíblicas de los veinte misterios son de la Biblia Platense de Juan Straubinger (1948), de dominio público desde 2027.' : 'Lecturas bíblicas de los veinte misterios: traducción de Félix Torres Amat, 1825.'} Pinturas de dominio público (Wikimedia Commons) e imágenes propias generadas con IA en Canva; créditos abajo. El rosario usa voces neuronales libres de Piper: Carlfm (España, datos de dominio público) y Julia (publicada por PabloLXX en Hugging Face, licencia MIT).',
             style: TextStyle(color: cSuave)),
         const SizedBox(height: 18),
         const Text('CRÉDITOS DE LAS IMÁGENES',
