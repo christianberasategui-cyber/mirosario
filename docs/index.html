@@ -936,7 +936,9 @@ const decir=p=>{
     for(let i=0;i<L.length;i++){if(id!==run)return;try{await tocarUno('voz/'+gen+'/'+L[i]+'.mp3',id)}catch(e){await decirTTS({...p,t:L.length===T.length?T[i]:p.t})}}
     await new Promise(z=>setTimeout(z,350))})()};
 const genDe=p=>{const esGuia=p.lado==='guia'&&!p.otra;return p.refl?'m':(esGuia?st.guia:(st.guia==='h'?'m':'h'))};
-const listaDe=p=>p.propio?[]:(p.au&&p.au.length)?p.au:['t-'+fnv(p.t.trim())];
+// el Santa María de Julia tiene tres grabaciones que se van turnando
+const SM_JULIA=['t-81fcd41b','t-81fcd41b-2','t-81fcd41b-3'];
+const listaDe=p=>{if(p.propio)return[];if(p.au&&p.au.length)return p.au;const c='t-'+fnv(p.t.trim());if(c===SM_JULIA[0]&&genDe(p)==='m')return[SM_JULIA[((p.b>0?p.b:0)+(p.m>0?p.m:0))%3]];return[c]};
 // mientras suena un paso, se bajan los audios de los dos siguientes
 const adelantar=(P,j)=>{if(st.modo==='sil')return;for(const q of P.slice(j,j+2))listaDe(q).forEach(c=>pre('voz/'+genDe(q)+'/'+c+'.mp3'))};
 function probar(gen){if(!synth)return;cargar();synth.cancel();const u=new SpeechSynthesisUtterance(gen==='h'?'Dios te salve, María, llena eres de gracia, el Señor es contigo.':'Santa María, Madre de Dios, ruega por nosotros, pecadores.');u.voice=pick(gen)||null;u.lang=(u.voice&&u.voice.lang)||'es-AR';u.rate=0.95;synth.speak(u)}

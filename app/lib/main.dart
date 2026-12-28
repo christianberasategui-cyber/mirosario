@@ -1081,7 +1081,17 @@ class _InicioState extends State<Inicio> {
   }
 
   // todo se escucha con Julia y Carlfm; la reflexión, siempre Julia
-  List<String>? _claves(Paso p) => p.audio ?? ['t-${fnv(p.texto.trim())}'];
+  // el Santa María de Julia tiene tres grabaciones que se van turnando
+  static const _santaMariaJulia = ['t-81fcd41b', 't-81fcd41b-2', 't-81fcd41b-3'];
+  List<String>? _claves(Paso p) {
+    if (p.audio != null) return p.audio;
+    final c = 't-${fnv(p.texto.trim())}';
+    if (c == _santaMariaJulia[0] && _genDe(p) == 'm') {
+      final i = (p.cuenta < 0 ? 0 : p.cuenta + p.misterio) % 3;
+      return [_santaMariaJulia[i]];
+    }
+    return [c];
+  }
 
   // toca un audio y espera a que termine; si se traba, corta la espera
   Future<bool> _tocarUno(String ruta) async {
