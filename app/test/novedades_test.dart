@@ -17,11 +17,11 @@ void main() {
     expect(d.fruto('goz', 1), 'la humildad');
   });
 
-  test('desde 2027 las lecturas son de Straubinger', () {
+  test('las lecturas son siempre de Straubinger', () {
+    final hoy = d.lectura('goz', 1)!;
     final antes = d.lectura('goz', 1, hoy: DateTime(2026, 12, 31, 23, 59))!;
-    final despues = d.lectura('goz', 1, hoy: DateTime(2027, 1, 1))!;
-    expect(despues[1], startsWith('Y entrado donde ella estaba'));
-    expect(antes[1], isNot(despues[1]));
+    expect(hoy[1], startsWith('Y entrado donde ella estaba'));
+    expect(antes[1], hoy[1]);
     for (final s in Datos.series) {
       for (var m = 1; m <= 5; m++) {
         expect(d.lectS['$s-$m'], isNotNull, reason: '$s-$m');

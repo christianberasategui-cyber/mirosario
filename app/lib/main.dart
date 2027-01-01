@@ -323,8 +323,8 @@ class Datos {
 
   /// Desde el 1 de enero de 2027 la traducción de Straubinger es de dominio
   /// público en la Argentina (70 años después de su muerte, en 1956).
-  static bool conStraubinger([DateTime? hoy]) =>
-      !(hoy ?? DateTime.now()).isBefore(DateTime(2027, 1, 1));
+  /// Ya es 2027: las lecturas son siempre las de Straubinger.
+  static bool conStraubinger([DateTime? hoy]) => true;
 
   List<String>? lectura(String s, int n, {DateTime? hoy}) {
     final st = conStraubinger(hoy) ? lectS['$s-$n'] : null;
